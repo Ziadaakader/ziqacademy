@@ -457,7 +457,7 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
       if (prices.current) {
         const o = i === 7 ? sm(f, 0, 0.18) * (1 - sm(f, 0.86, 1)) : 0;
         // The count-up runs on its own clock once the prices appear, so scrolling never changes the numbers.
-        if (o > 0.05) { if (priceT0 === null) priceT0 = t; } else if (o < 0.01) priceT0 = null;
+        if (o > 0.002) { if (priceT0 === null) priceT0 = t; } else priceT0 = null;
         const pe = priceT0 === null ? 0 : (t - priceT0) / 1000;
         prices.current.style.opacity = String(o);
         prices.current.style.visibility = o < 0.01 ? "hidden" : "visible";
@@ -466,7 +466,7 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
           const raw = live.current.c.prices[k]?.price ?? "";
           const mm = raw.match(/^(\D*)(\d+(?:\.\d+)?)(.*)$/);
           if (!mm) { el.textContent = raw; return; }
-          const v = parseFloat(mm[2]) * sm(pe, 0.15 + k * 0.15, 1.5 + k * 0.15);
+          const v = parseFloat(mm[2]) * sm(pe, k * 0.05, 1);
           el.textContent = mm[1] + (mm[2].includes(".") ? v.toFixed(2) : Math.round(v)) + mm[3];
         });
       }

@@ -10,7 +10,19 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const c = await getContent("published");
-  return { title: c.site.title, description: c.site.description };
+  return {
+    title: c.site.title,
+    description: c.site.description,
+    icons: {
+      icon: [
+        { url: "/favicon-32.png?v=2", sizes: "32x32", type: "image/png" },
+        { url: "/favicon-192.png?v=2", sizes: "192x192", type: "image/png" },
+        { url: "/icon.svg?v=2", type: "image/svg+xml" },
+      ],
+      shortcut: "/favicon-32.png?v=2",
+      apple: "/apple-icon.png?v=2",
+    },
+  };
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

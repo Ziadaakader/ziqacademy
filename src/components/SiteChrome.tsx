@@ -181,7 +181,7 @@ export default function SiteChrome({ initial, children }: { initial: Chrome; chi
         <div className="wrap foot-inner">
           <div className="brand" style={{ gap: 10 }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/ziq-dark.svg" alt="ZIQ Academy" style={{ width: 110, height: "auto", display: "block" }} />
+            <img src="/brand/ziq-logo-transparent.svg" alt="ZIQ Academy" style={{ width: 110, height: "auto", display: "block", background: "none" }} />
           </div>
           <div className="muted" style={{ fontSize: 14 }}>
             {chrome.footer} · <Link href="/privacy">Privacy</Link> · <Link href="/apply">Become a tutor</Link>
