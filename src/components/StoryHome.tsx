@@ -92,6 +92,9 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
 
   useEffect(() => {
     const root = document.documentElement;
+    // make sure the canvas can use Bricolage Grotesque
+    document.fonts?.load('600 20px "Bricolage Grotesque"').catch(() => {});
+    document.fonts?.load('500 20px "Bricolage Grotesque"').catch(() => {});
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce || (window.self !== window.top && !allowEmbed) || !live.current.c.storyOn) {
       root.classList.add("no-story");
@@ -128,10 +131,12 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
       mouse.nx = mouse.x / Math.max(1, r.width); mouse.ny = mouse.y / Math.max(1, r.height);
       mouse.mouse = e.pointerType === "mouse";
     };
+    // On phones and short screens the circle would sit under the text, so it is not drawn at all.
+    const showDial = () => W > 900 && H >= 560;
     const dial = () => (W > 900 ? { cx: W * 0.72, cy: H * 0.5, R: Math.min(H * 0.36, W * 0.2) } : { cx: W / 2, cy: H * 0.17, R: Math.min(W * 0.2, H * 0.1) });
     const onDown = (e: PointerEvent) => {
       const r = stg.getBoundingClientRect(); const d = dial();
-      if (Math.hypot(e.clientX - r.left - d.cx, e.clientY - r.top - d.cy) < d.R * 1.15 && curT < 1.1) holding = true;
+      if (Math.hypot(e.clientX - r.left - d.cx, e.clientY - r.top - d.cy) < d.R * 1.15 && curT < 1.1 && showDial()) holding = true;
     };
     const onUp = () => { holding = false; };
     window.addEventListener("pointermove", onMove, { passive: true });
@@ -203,6 +208,7 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
       document.body.appendChild(dbg);
     }
     let raf = 0;
+    let priceT0: number | null = null;
     const frame = (t: number) => {
       raf = requestAnimationFrame(frame);
       const wr = wrap.current; if (!wr) return;
@@ -265,7 +271,7 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
       }
 
       // the dial: the subjects we tutor, set in a slowly turning circle
-      if (T < 2.6) {
+      if (T < 2.6 && showDial()) {
         const d = dial();
         const subs = live.current.subjects;
         const n = Math.max(1, subs.length);
@@ -282,10 +288,10 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
         ctx.fillStyle = "#EAF0FF"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.font = `600 ${Math.round(d.R * 0.11)}px "Bricolage Grotesque", sans-serif`;
         ctx.fillText("Subjects", d.cx, d.cy - d.R * 0.06);
-        ctx.fillStyle = "rgba(234,240,255,.6)"; ctx.font = `500 ${Math.round(d.R * 0.07)}px Inter, sans-serif`;
+        ctx.fillStyle = "rgba(234,240,255,.6)"; ctx.font = `500 ${Math.round(d.R * 0.08)}px "Bricolage Grotesque", sans-serif`;
         ctx.fillText("we tutor", d.cx, d.cy + d.R * 0.1);
         ctx.globalAlpha = 1;
-        const fs = Math.max(11, Math.round(d.R * 0.075));
+        const fs = Math.max(12, Math.round(d.R * 0.085));
         for (let k = 0; k < n; k++) {
           const a = -Math.PI / 2 + spin + (k * 2 * Math.PI) / n;
           const rx = d.cx + Math.cos(a) * d.R * 0.78, ry = d.cy + Math.sin(a) * d.R * 0.78;
@@ -297,7 +303,7 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
           ctx.globalAlpha = alpha;
           ctx.fillStyle = k === stuckIdx && T > 1.2 ? ac : "#4a66ff";
           ctx.beginPath(); ctx.arc(x, y, 5 + (k === stuckIdx ? 2 * Math.sin(t * 0.004) : 0), 0, 6.283); ctx.fill();
-          ctx.fillStyle = "#EAF0FF"; ctx.font = `600 ${fs}px Inter, sans-serif`;
+          ctx.fillStyle = "#EAF0FF"; ctx.font = `600 ${fs}px "Bricolage Grotesque", sans-serif`;
           const cs = Math.cos(a), right = cs >= -0.15;
           ctx.textAlign = fly > 0.5 ? "center" : right ? "left" : "right"; ctx.textBaseline = "middle";
           const off = fly > 0.5 ? 0 : 14 * (1 - fly);
@@ -450,6 +456,9 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
       // prices
       if (prices.current) {
         const o = i === 7 ? sm(f, 0, 0.18) * (1 - sm(f, 0.86, 1)) : 0;
+        // The count-up runs on its own clock once the prices appear, so scrolling never changes the numbers.
+        if (o > 0.05) { if (priceT0 === null) priceT0 = t; } else if (o < 0.01) priceT0 = null;
+        const pe = priceT0 === null ? 0 : (t - priceT0) / 1000;
         prices.current.style.opacity = String(o);
         prices.current.style.visibility = o < 0.01 ? "hidden" : "visible";
         priceNums.current.forEach((el, k) => {
@@ -457,7 +466,7 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
           const raw = live.current.c.prices[k]?.price ?? "";
           const mm = raw.match(/^(\D*)(\d+(?:\.\d+)?)(.*)$/);
           if (!mm) { el.textContent = raw; return; }
-          const v = parseFloat(mm[2]) * sm(f, 0.04 + k * 0.05, 0.4 + k * 0.05);
+          const v = parseFloat(mm[2]) * sm(pe, 0.15 + k * 0.15, 1.5 + k * 0.15);
           el.textContent = mm[1] + (mm[2].includes(".") ? v.toFixed(2) : Math.round(v)) + mm[3];
         });
       }

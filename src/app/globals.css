@@ -241,7 +241,7 @@ html.no-story .story-wrap { display: none; }
 .drum-wrap .thread i { position: absolute; left: -4px; top: 50%; width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: 0 0 14px rgba(255, 255, 255, 0.8); }
 .d-big { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .d-big b { font-family: "Bricolage Grotesque", sans-serif; font-weight: 500; font-size: clamp(64px, 11vw, 168px); letter-spacing: -0.05em; line-height: 0.9; }
-.d-big small { font-size: 14px; color: rgba(234, 240, 255, 0.65); }
+.d-big small { font-family: "Bricolage Grotesque", sans-serif; font-weight: 600; font-size: 18px; letter-spacing: -0.005em; color: rgba(234, 240, 255, 0.75); }
 .d-body { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; max-width: 46ch; }
 .d-body h2 { font-size: clamp(26px, 3vw, 44px); letter-spacing: -0.03em; }
 .d-body p { margin: 0; font-size: clamp(15px, 1.35vw, 19px); color: rgba(234, 240, 255, 0.85); }
@@ -320,5 +320,5 @@ html.no-story .story-wrap { display: none; }
 
 /* the notional ATAR stage gets the biggest type on the page */
 .drum-wrap.a .drum-item:nth-child(3) .d-big b { font-size: clamp(88px, 13vw, 210px); letter-spacing: -0.06em; }
-.drum-wrap.a .drum-item:nth-child(3) .d-big small { font-size: clamp(15px, 1.5vw, 22px); color: rgba(234,240,255,.8); }
+.drum-wrap.a .drum-item:nth-child(3) .d-big small { font-size: clamp(18px, 1.8vw, 26px); color: rgba(234,240,255,.8); }
 @media (max-width: 900px) { .drum-wrap.a .drum-item:nth-child(3) .d-big b { font-size: clamp(64px, 22vw, 110px); } }
