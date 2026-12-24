@@ -1,4 +1,4 @@
-# Project ?? backend
+# ZIQ Academy
 
 Tutor directory, Stripe payments, and WWCC approval. Next.js + Supabase + Stripe.
 
