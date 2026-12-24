@@ -193,6 +193,15 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
       });
     };
 
+    // Add ?debug=1 to the address to see the scene and position while you scroll. Click the box to copy it.
+    let dbg: HTMLDivElement | null = null;
+    if (/[?&]debug=1/.test(location.search) && window.self === window.top) {
+      dbg = document.createElement("div");
+      dbg.style.cssText = "position:fixed;left:12px;bottom:12px;z-index:99999;padding:8px 12px;border-radius:8px;background:#000;color:#7CFFB2;font:600 13px ui-monospace,monospace;cursor:pointer";
+      dbg.title = "Click to copy";
+      dbg.onclick = () => { const m = /go\(.*\)/.exec(dbg!.textContent || ""); if (m) navigator.clipboard?.writeText(m[0]).catch(() => {}); };
+      document.body.appendChild(dbg);
+    }
     let raf = 0;
     const frame = (t: number) => {
       raf = requestAnimationFrame(frame);
@@ -203,6 +212,7 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
       ps += (target - ps) * 0.22; if (Math.abs(target - ps) < 0.00005) ps = target;
       const { i, f } = sceneAt(ps);
       const T = i + f; curT = T;
+      if (dbg) dbg.textContent = `scene ${i}, position ${f.toFixed(2)}  ->  go(${i}, ${f.toFixed(2)})`;
       if (i !== lastScene) {
         lastScene = i; setScene(i);
         (window as unknown as { __storyScene?: number }).__storyScene = i;
@@ -512,6 +522,7 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
     tick(); const clock = setInterval(tick, 20000);
 
     return () => {
+      dbg?.remove();
       cancelAnimationFrame(raf); ro.disconnect(); clearInterval(clock); clearTimeout(idle);
       window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointerup", onUp); window.removeEventListener("pointercancel", onUp);
