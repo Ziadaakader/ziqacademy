@@ -1,0 +1,14 @@
+import ApplyForm from "./ApplyForm";
+
+export default function Apply() {
+  return (
+    <main className="wrap" style={{ paddingBlock: 48, maxWidth: 680, display: "flex", flexDirection: "column", gap: 20 }}>
+      <h1 style={{ fontSize: 40 }}>Apply to tutor</h1>
+      <p className="muted" style={{ margin: 0 }}>
+        We list IB tutors who hold a valid Working with Children Check. Fill this in and we will check your card on the
+        Service Victoria status checker, then email you. You will not appear on the site until your check is verified.
+      </p>
+      <ApplyForm />
+    </main>
+  );
+}
