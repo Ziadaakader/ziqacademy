@@ -543,7 +543,7 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
           <p className="hero-sub" data-f="hero.sub">{c.hero.sub}</p>
           <div className="btn-row">
             <Link href={c.hero.cta1Href} className="btn lg" data-f="hero.cta1Label">{c.hero.cta1Label}</Link>
-            <Link href="/#tutor" className="btn ghost lg" onClick={(e) => { e.preventDefault(); go(5, 0.14); }} data-f="hero.cta2Label">{c.hero.cta2Label}</Link>
+            <Link href="/#tutor" className="btn ghost lg" onClick={(e) => { e.preventDefault(); go(4, 0.14); }} data-f="hero.cta2Label">{c.hero.cta2Label}</Link>
           </div>
           <div className="muted" style={{ fontSize: 15 }} data-f="hero.note">{c.hero.note}</div>
           <div className="scroll-cue" aria-hidden="true" data-f="hero.cue">{c.hero.cue}</div>
