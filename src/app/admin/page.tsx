@@ -46,7 +46,7 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
     );
   }
 
-  const [{ data: tutors, error: tutorsError }, { data: bookings, error: bookingsError }] = await Promise.all([
+  const [{ data: tutors, error: tutorsError }, { data: bookings, error: bookingsError }, { data: freeReqs }] = await Promise.all([
     db()
       .from("tutors")
       .select("id, name, wwcc_status, visible, school, ib_score, subjects, bio, rate_cents_per_hour, tutor_private(email, wwcc_number, wwcc_expiry)")
@@ -56,7 +56,9 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
       .select("id, student_name, student_email, minutes, amount_cents, status, created_at, tutors(name)")
       .order("created_at", { ascending: false })
       .limit(50),
+    db().from("free_requests").select("id, name, email, phone, subject, year_level, who, message, status, created_at").order("created_at", { ascending: false }).limit(100),
   ]);
+  const freeRows = (freeReqs ?? []) as unknown as { id: string; name: string; email: string; phone: string; subject: string | null; year_level: string | null; who: string | null; message: string | null; status: string; created_at: string }[];
 
   const dbError = tutorsError?.message || bookingsError?.message || null;
   const tutorRows = (tutors ?? []) as unknown as TutorRow[];
@@ -144,6 +146,35 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
                   </td>
                 </tr>
               ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <h2 style={{ fontSize: 28 }}>Free session requests</h2>
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr><th>When</th><th>Who</th><th>Contact</th><th>Details</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              {freeRows.map((r) => (
+                <tr key={r.id}>
+                  <td>{new Date(r.created_at).toLocaleString("en-AU", { timeZone: "Australia/Melbourne" })}</td>
+                  <td>{r.name}<div className="muted" style={{ fontSize: 13 }}>{r.who}</div></td>
+                  <td>{r.phone}<div className="muted" style={{ fontSize: 13 }}>{r.email}</div></td>
+                  <td>{[r.subject, r.year_level].filter(Boolean).join(", ")}<div className="muted" style={{ fontSize: 13 }}>{r.message}</div></td>
+                  <td>
+                    <form action="/api/admin/free" method="post">
+                      <input type="hidden" name="id" value={r.id} />
+                      <input type="hidden" name="status" value={r.status === "new" ? "contacted" : "new"} />
+                      <button className="btn small" type="submit">{r.status === "new" ? "New: mark contacted" : "Contacted: undo"}</button>
+                    </form>
+                  </td>
+                </tr>
+              ))}
+              {freeRows.length === 0 && <tr><td colSpan={5} className="muted">No requests yet.</td></tr>}
             </tbody>
           </table>
         </div>

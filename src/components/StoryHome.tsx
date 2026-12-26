@@ -299,7 +299,9 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
           const x = lerp(rx, tgt.x, fly), y = lerp(ry, tgt.y, fly);
           const alpha = intro * fade;
           if (alpha < 0.01) continue;
-          const name = (subs[k]?.name ?? "").split(/[:,]/)[0].trim();
+          const full = subs[k]?.name ?? "";
+          // Long names are shortened for the ring, and "Sports, Exercise and Health Science" is shown as SEHS.
+          const name = /^sports,?\s+exercise/i.test(full) ? "SEHS" : full.split(/[:,]/)[0].trim();
           ctx.globalAlpha = alpha;
           ctx.fillStyle = k === stuckIdx && T > 1.2 ? ac : "#4a66ff";
           ctx.beginPath(); ctx.arc(x, y, 5 + (k === stuckIdx ? 2 * Math.sin(t * 0.004) : 0), 0, 6.283); ctx.fill();
@@ -633,7 +635,7 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
         <div className="outro" ref={outro}>
           <div className="outro-in">
             <p className="lede" data-f="cta.text" ref={(n) => { outroBits.current[0] = n; }}>{c.cta.text}</p>
-            <Link href="/tutors" className="mail big" data-f="cta.title" ref={(n) => { outroBits.current[1] = n as HTMLElement | null; }}>{c.cta.title}</Link>
+            <Link href="/book/free" className="mail big" data-f="cta.title" ref={(n) => { outroBits.current[1] = n as HTMLElement | null; }}>{c.cta.title}</Link>
             <div className="outro-links" ref={(n) => { outroBits.current[2] = n; }}>
               <Link href="/tutors" className="lk">Find a tutor</Link>
               <Link href="/apply" className="lk">Become a tutor</Link>

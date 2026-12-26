@@ -29,7 +29,7 @@ export function tickData(dark: boolean): Tick[] {
 }
 
 export function Logo({ size = 44, dark = true }: { size?: number | string; dark?: boolean }) {
-  return <img src={dark ? "/brand/ziq-dark.svg" : "/brand/ziq-light.svg"} alt="ZIQ Academy" style={{ display:"block", width:size, height:"auto" }} />;
+  return <img src={dark ? "/brand/ziq-dark-clear.svg" : "/brand/ziq-light.svg"} alt="ZIQ Academy" style={{ display:"block", width:size, height:"auto" }} />;
 }
 export function Wordmark({ size = 24 }: { size?: number }) {
   return <span className="ziq-wordmark" style={{ fontSize:size }}>ZIQ <small>ACADEMY</small></span>;

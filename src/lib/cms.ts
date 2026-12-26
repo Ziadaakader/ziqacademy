@@ -100,12 +100,12 @@ export function newBlock(type: BlockType, id = uid()): Block {
   let p: P = {};
   switch (type) {
     case "hero":
-      p = { eyebrow: "IB tutoring · Year 11 and 12", title: "A headline that says what you do", text: "One or two lines that explain it.", btn1Label: "Book a free trial", btn1Href: "/tutors", btn2Label: "How it works", btn2Href: "#how", image: "", size: 0 };
+      p = { eyebrow: "IB tutoring · Year 11 and 12", title: "A headline that says what you do", text: "One or two lines that explain it.", btn1Label: "Book a free session", btn1Href: "/book/free", btn2Label: "How it works", btn2Href: "#how", image: "", size: 0 };
       style.padY = 96; break;
     case "heading": p = { text: "A new heading", level: 2, size: 0 }; style.padY = 28; break;
     case "text": p = { text: "Write something here.\n\nA blank line starts a new paragraph. Use **bold**, *italic* and [links](/tutors).", size: 0 }; style.padY = 20; style.width = "narrow"; break;
     case "image": p = { src: "", alt: "", href: "", ratio: "auto", fit: "cover", caption: "", maxW: 0 }; style.padY = 32; break;
-    case "button": p = { label: "Book a free trial", href: "/tutors", variant: "light", size: 17 }; style.padY = 24; break;
+    case "button": p = { label: "Book a free session", href: "/book/free", variant: "light", size: 17 }; style.padY = 24; break;
     case "cards":
       p = { heading: "Three things to know", intro: "", cols: 3, variant: "card", items: [item("First point", "A short description.", "Tag"), item("Second point", "A short description.", "Tag"), item("Third point", "A short description.", "Tag")] }; break;
     case "stats": p = { heading: "", items: [item("44.75", "IB score"), item("99.8", "ATAR equivalent"), item("45", "Hours taught")] }; style.padY = 56; break;
@@ -274,7 +274,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     title: "Stuck on one step? We start there.",
     sub: "One-on-one IB tutoring from a recent IB graduate. Each session finds the point where a topic stops making sense, rebuilds it, and ends with you solving the next question yourself.",
     note: "Online anywhere in Australia, or in person in Melbourne's northern suburbs.",
-    cta1Label: "Book a free trial lesson", cta1Href: "/tutors", cta2Label: "Meet your tutor", cue: "Scroll. Hold the circle.",
+    cta1Label: "Book a free session", cta1Href: "/book/free", cta2Label: "Meet your tutor", cue: "Scroll. Hold the circle.",
   },
   caps: DEFAULT_CAPS,
   subjectsIntro: "Explore the subjects available for IB tutoring.",
@@ -307,7 +307,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     { name: "Online lesson", price: "$45", sub: "per hour, Zoom or Google Meet" },
     { name: "In person", price: "$69", sub: "per hour, northern Melbourne" },
   ],
-  cta: { title: "Book a free trial lesson", text: "Tell me your subject and year level. I reply with times that suit you." },
+  cta: { title: "Book a free trial lesson", text: "Fill in a short form. Your tutor will contact you with times." },
   endnote: "It’s {time} in Melbourne. That’s the end of the story. Got a question? Press ⌘K.",
   faq: DEFAULT_FAQ.map((f) => ({ q: f.title, a: f.text })),
   blocks: [],
@@ -359,7 +359,7 @@ export function normalize(raw: unknown): SiteContent {
     labels: { ib: str(r.labels?.ib, D.labels.ib, 40), atar: ((v) => (/^atar equiv/i.test(v) ? D.labels.atar : v))(str(r.labels?.atar, D.labels.atar, 40)) },
     hero: {
       eyebrow: str(r.hero?.eyebrow, D.hero.eyebrow, 200), title: str(r.hero?.title, D.hero.title, 300), sub: str(r.hero?.sub, D.hero.sub, 800), note: str(r.hero?.note, D.hero.note, 300),
-      cta1Label: str(r.hero?.cta1Label, D.hero.cta1Label, 60), cta1Href: safeHref(r.hero?.cta1Href, D.hero.cta1Href) || D.hero.cta1Href,
+      cta1Label: str(r.hero?.cta1Label, D.hero.cta1Label, 60), cta1Href: ((h) => (/free/i.test(str(r.hero?.cta1Label, "", 60)) && (h === "/tutors" || h === "/#contact") ? D.hero.cta1Href : h))(safeHref(r.hero?.cta1Href, D.hero.cta1Href) || D.hero.cta1Href),
       cta2Label: str(r.hero?.cta2Label, D.hero.cta2Label, 60), cue: str(r.hero?.cue, D.hero.cue, 80),
     },
     caps,

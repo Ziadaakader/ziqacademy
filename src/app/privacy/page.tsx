@@ -40,9 +40,9 @@ export default function Privacy() {
       <h2 style={h2}>What we collect</h2>
       <p style={p}><b>Students and parents</b> who book a lesson or contact us:</p>
       <ul style={ul}>
-        <li>your name and email address</li>
+        <li>your name, email address and phone number</li>
         <li>the tutor, lesson length and price you chose, and the time of your booking</li>
-        <li>anything you tell us in a message, such as your subject and year level</li>
+        <li>for a free session request: whether you are a student or parent, your subject, year level and any message you choose to add</li>
       </ul>
       <p style={p}><b>Tutors</b> who apply to be listed:</p>
       <ul style={ul}>
@@ -62,7 +62,7 @@ export default function Privacy() {
 
       <h2 style={h2}>Why we collect it</h2>
       <ul style={ul}>
-        <li>to take and manage bookings and let your tutor contact you to arrange a lesson</li>
+        <li>to take and manage bookings and free session requests, and let your tutor contact you by email or phone to arrange a time</li>
         <li>to take payment and send receipts</li>
         <li>to check that every listed tutor holds a valid Working with Children Check before they appear on the site</li>
         <li>to reply to your questions and send messages about your booking</li>
@@ -92,9 +92,10 @@ export default function Privacy() {
       <ul style={ul}>
         <li><b>Supabase</b>: stores our database (bookings, tutor profiles and applications)</li>
         <li><b>Vercel</b>: hosts the website</li>
+        <li><b>Resend</b>: sends us an email alert when someone asks for a free session</li>
         <li><b>Stripe</b>: processes payments and sends receipts</li>
         <li>
-          <b>Your tutor</b>: when you book, your tutor receives your name and email so they can arrange the lesson
+          <b>Your tutor</b>: when you book, your tutor receives your name, email and phone number so they can arrange the lesson
         </li>
       </ul>
       <p style={p}>
@@ -120,7 +121,7 @@ export default function Privacy() {
       <ul style={ul}>
         <li>Booking and payment records: at least 5 years, because Australian tax and business law requires it.</li>
         <li>Tutor profiles: while the tutor is listed. A tutor can ask us to remove their profile at any time.</li>
-        <li>Messages and enquiries: up to 2 years, then deleted.</li>
+        <li>Free session requests and messages: up to 2 years, then deleted.</li>
       </ul>
 
       <h2 style={h2}>Keeping it safe</h2>

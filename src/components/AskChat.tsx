@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { goAnchor } from "@/lib/goto";
 
 type QA = { q: string; a: string };
 type Msg = { from: "me" | "bot"; text: string; link?: boolean };
@@ -64,7 +63,7 @@ export default function AskChat({ faq }: { faq: QA[] }) {
     setText(""); setBusy(true);
     const hit = known ?? best(question, faq);
     window.setTimeout(() => {
-      setMsgs((m) => [...m, hit ? { from: "bot", text: hit.a } : { from: "bot", text: "I don’t have an answer for that yet. Book a free trial lesson and ask in person.", link: true }]);
+      setMsgs((m) => [...m, hit ? { from: "bot", text: hit.a } : { from: "bot", text: "I don’t have an answer for that yet. Book a free session and ask in person.", link: true }]);
       setBusy(false);
     }, 450);
   }, [busy, faq]);
@@ -91,7 +90,7 @@ export default function AskChat({ faq }: { faq: QA[] }) {
             {msgs.map((m, i) => (
               <div key={i} className={"ask-msg " + m.from}>
                 {m.text}
-                {m.link && <a href="/#contact" onClick={(e) => { if (location.pathname === "/") { e.preventDefault(); setOpen(false); goAnchor("contact"); } }}>Book a free trial</a>}
+                {m.link && <a href="/book/free">Book a free session</a>}
               </div>
             ))}
             {busy && <div className="ask-msg bot typing"><i /><i /><i /></div>}
