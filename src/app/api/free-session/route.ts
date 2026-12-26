@@ -42,7 +42,7 @@ export async function POST(req: Request) {
   // Email alerts are optional and never block the booking.
   const owner = process.env.NOTIFY_EMAIL || process.env.NEXT_PUBLIC_CONTACT_EMAIL;
   if (owner) {
-    await sendEmail({
+    const err = await sendEmail({
       to: owner,
       replyTo: email,
       subject: `New free session request: ${name}`,
@@ -50,6 +50,9 @@ export async function POST(req: Request) {
         <p>Email: ${esc(email)}<br>Phone: ${esc(phone)}<br>Who: ${esc(who || "-")}<br>Subject: ${esc(subject || "-")}<br>Year: ${esc(year || "-")}</p>
         <p>${esc(message || "")}</p><p>Open /admin to mark it as contacted.</p>`,
     });
+    if (err) console.error("Free session alert not sent:", err);
+  } else {
+    console.error("Free session alert not sent: NOTIFY_EMAIL is not set");
   }
   // The student gets a confirmation only once you have set FROM_EMAIL to an address on your own verified domain.
   if (process.env.FROM_EMAIL) {

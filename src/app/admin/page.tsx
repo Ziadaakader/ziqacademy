@@ -29,7 +29,7 @@ type BookingRow = {
   tutors: { name: string } | null;
 };
 
-export default async function Admin({ searchParams }: { searchParams: { error?: string } }) {
+export default async function Admin({ searchParams }: { searchParams: { error?: string; mail?: string } }) {
   if (!isAdmin()) {
     return (
       <main className="wrap" style={{ paddingBlock: 64, maxWidth: 420 }}>
@@ -70,7 +70,21 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
         <h1 style={{ fontSize: 32 }}>Admin</h1>
         <div>
           <a className="btn" href="/admin/builder">Open the builder</a>
-          
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: 16, border: "1px solid var(--line)", borderRadius: 12 }}>
+          <b>Email alerts</b>
+          <div className="muted" style={{ fontSize: 14 }}>
+            RESEND_API_KEY: {process.env.RESEND_API_KEY ? "set" : "MISSING"} · NOTIFY_EMAIL: {process.env.NOTIFY_EMAIL ? "set" : "MISSING"} ·
+            FROM_EMAIL: {process.env.FROM_EMAIL ? "set" : "not set (students get no confirmation)"}
+          </div>
+          <form action="/api/admin/email-test" method="post">
+            <button className="btn small" type="submit">Send me a test email</button>
+          </form>
+          {searchParams.mail && (
+            searchParams.mail === "ok"
+              ? <div role="status">Test email sent. Check your inbox and spam.</div>
+              : <div className="error" role="alert">Failed: {searchParams.mail}</div>
+          )}
         </div>
       </section>
       <section style={{ display: "flex", flexDirection: "column", gap: 16 }}>
