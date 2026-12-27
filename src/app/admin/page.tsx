@@ -72,13 +72,6 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
         <div>
           <a className="btn" href="/admin/builder">Open the builder</a>
         </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: 16, border: "1px solid var(--line)", borderRadius: 12 }}>
-          <b>Email alerts</b>
-          <div className="muted" style={{ fontSize: 14 }}>
-            RESEND_API_KEY: {process.env.RESEND_API_KEY ? "set" : "MISSING"} · NOTIFY_EMAIL: {process.env.NOTIFY_EMAIL ? "set" : "MISSING"} ·
-            FROM_EMAIL: {process.env.FROM_EMAIL ? "set" : "not set (students get no confirmation)"}
-          </div>
-        </div>
       </section>
       <section style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <h2 style={{ fontSize: 28 }}>Tutors and WWCC checks</h2>
