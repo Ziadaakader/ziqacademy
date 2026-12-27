@@ -12,6 +12,7 @@ function calUrl(link: string, p: { name: string; email: string; notes: string })
 }
 
 export default function FreeForm({ subjects, calLink = "" }: { subjects: string[]; calLink?: string }) {
+  const [noTime, setNoTime] = useState<"idle" | "sending" | "sent">("idle");
   const [picked, setPicked] = useState({ name: "", email: "", notes: "" });
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [error, setError] = useState("");
@@ -47,9 +48,24 @@ export default function FreeForm({ subjects, calLink = "" }: { subjects: string[
           Thanks {picked.name.split(/\s+/)[0]}, your details are saved. Choose a time that suits you and it goes straight into your tutor&apos;s calendar.
         </p>
         <iframe title="Pick a time" src={embed} style={{ width: "100%", height: 720, border: "1px solid var(--line)", borderRadius: 16, background: "transparent" }} />
-        <p style={{ margin: 0, fontSize: 13, opacity: 0.7 }}>
-          Can&apos;t see a time that works? Don&apos;t worry, your tutor will also contact you by email or phone.
-        </p>
+        {noTime === "sent" ? (
+          <div role="status" style={{ padding: 16, border: "1px solid var(--line)", borderRadius: 12, lineHeight: 1.6 }}>
+            <b>Got it.</b> Your tutor will contact you by email or phone to find a time that suits you. We&apos;ve sent you an email too.
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="btn"
+            disabled={noTime === "sending"}
+            onClick={async () => {
+              setNoTime("sending");
+              try { await fetch("/api/free-session/no-time", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: picked.email }) }); } catch {}
+              setNoTime("sent");
+            }}
+          >
+            {noTime === "sending" ? "Sending..." : "None of these times suit me"}
+          </button>
+        )}
         <div><Link href="/" className="btn">Back to the site</Link></div>
       </div>
     );
