@@ -285,7 +285,7 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
         // two thin rings
         ctx.lineWidth = 1; ctx.strokeStyle = "rgba(147,168,255,.22)";
         // words, rings and centre text vanish the moment the circle starts to break up; only the dots keep flying
-        const words = 1 - sm(T, 0.02, 0.28);
+        const words = 1 - sm(T, 0.7, 2.15);
         ctx.globalAlpha = intro * words;
         ctx.beginPath(); ctx.arc(d.cx, d.cy, d.R * 0.78, 0, 6.283); ctx.stroke();
         ctx.beginPath(); ctx.arc(d.cx, d.cy, d.R * 0.4, 0, 6.283); ctx.stroke();
@@ -417,11 +417,13 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
           } else if (stepLabel > 0.02 && narrow && isStuck && yellow > 0.1) {
             ctx.fillStyle = ACH; ctx.globalAlpha = al * stepLabel * yellow; ctx.fillText("stuck here", x, y + 30);
           }
-          if (subj > 0.02 && !narrow) {
+          if (subj > 0.02) {
             const w2 = web(); const ang = Math.atan2(y - w2.cy, x - w2.cx);
-            ctx.globalAlpha = al * subj; ctx.fillStyle = k === hov ? ACH : "#eaf0ff";
+            ctx.globalAlpha = al * subj * (narrow ? sm(T, 4.45, 4.55) : 1); ctx.fillStyle = k === hov ? ACH : "#eaf0ff";
             ctx.font = `600 ${W > 900 ? 17 : 13}px "Bricolage Grotesque", Inter, sans-serif`;
-            ctx.fillText(live.current.subjects[k]?.name ?? "", x + Math.cos(ang) * 46, y + Math.sin(ang) * 34 + (Math.sin(ang) > 0.6 ? 6 : 0));
+            const fullName = live.current.subjects[k]?.name ?? "";
+            const label = narrow ? (/^sports,?\s+exercise/i.test(fullName) ? "SEHS" : fullName.split(/[:,]/)[0].trim()) : fullName;
+            ctx.fillText(label, x + Math.cos(ang) * 46, y + Math.sin(ang) * 34 + (Math.sin(ang) > 0.6 ? 6 : 0));
           }
         }
         ctx.globalAlpha = 1;
@@ -455,7 +457,7 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
       }
       // portrait
       if (portrait.current) {
-        const o = sm(T, 4.75, 5.0) * (1 - sm(T, 6.0, 6.2));
+        const o = sm(T, 4.75, 5.0) * (1 - sm(T, 5.92, 6.0));
         const s = lerp(0.2, 1, sm(T, 4.75, 5.0));
         portrait.current.style.opacity = String(o);
         portrait.current.style.visibility = o < 0.01 ? "hidden" : "visible";
