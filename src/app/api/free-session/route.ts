@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/supabase";
-import { sendEmail, esc } from "@/lib/notify";
+import { sendEmail } from "@/lib/notify";
+import { alertEmail, confirmationEmail } from "@/lib/emailTemplates";
+import { getContent } from "@/lib/content";
 
 export const runtime = "nodejs";
 
@@ -39,16 +41,15 @@ export async function POST(req: Request) {
   });
   if (error) return NextResponse.json({ error: "Could not save your request. Please try again." }, { status: 500 });
 
-  // Email alerts are optional and never block the booking.
+  // Email alerts are optional and never block the booking. The wording lives in src/lib/emailTemplates.ts.
+  const info = { name, email, phone, subject, year, who, message };
   const owner = process.env.NOTIFY_EMAIL || process.env.NEXT_PUBLIC_CONTACT_EMAIL;
   if (owner) {
     const err = await sendEmail({
       to: owner,
       replyTo: email,
       subject: `New free session request: ${name}`,
-      html: `<p><b>${esc(name)}</b> asked for a free session.</p>
-        <p>Email: ${esc(email)}<br>Phone: ${esc(phone)}<br>Who: ${esc(who || "-")}<br>Subject: ${esc(subject || "-")}<br>Year: ${esc(year || "-")}</p>
-        <p>${esc(message || "")}</p><p>Open /admin to mark it as contacted.</p>`,
+      html: alertEmail(info),
     });
     if (err) console.error("Free session alert not sent:", err);
   } else {
@@ -56,11 +57,14 @@ export async function POST(req: Request) {
   }
   // The student gets a confirmation only once you have set FROM_EMAIL to an address on your own verified domain.
   if (process.env.FROM_EMAIL) {
-    await sendEmail({
+    const content = await getContent("published").catch(() => null);
+    const err = await sendEmail({
       to: email,
+      replyTo: owner || undefined,
       subject: "Your free session request",
-      html: `<p>Hi ${esc(name)},</p><p>Thanks for asking for a free session. Your tutor will contact you with times for the session.</p><p>ZIQ Academy</p>`,
+      html: confirmationEmail(info, content?.faq ?? []),
     });
+    if (err) console.error("Confirmation email not sent:", err);
   }
   return NextResponse.json({ ok: true });
 }
