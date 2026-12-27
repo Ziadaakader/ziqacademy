@@ -13,3 +13,6 @@ create table if not exists free_requests (
 );
 alter table free_requests enable row level security;
 grant all on free_requests to service_role;
+
+-- Added for Cal.com: the time the student picked. Safe to run more than once.
+alter table free_requests add column if not exists booked_start timestamptz;

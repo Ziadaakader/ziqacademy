@@ -3,7 +3,16 @@
 import { useState } from "react";
 import Link from "next/link";
 
-export default function FreeForm({ subjects }: { subjects: string[] }) {
+// Accepts "name/event" or a full cal.com link and returns the embed address, or "" when Cal.com is not set up.
+function calUrl(link: string, p: { name: string; email: string; notes: string }) {
+  const l = link.trim().replace(/^https?:\/\/(www\.)?cal\.com\//, "").replace(/^\/+|\/+$/g, "");
+  if (!l) return "";
+  const q = new URLSearchParams({ embed: "true", layout: "month_view", theme: "dark", name: p.name, email: p.email, notes: p.notes });
+  return `https://cal.com/${l}?${q.toString()}`;
+}
+
+export default function FreeForm({ subjects, calLink = "" }: { subjects: string[]; calLink?: string }) {
+  const [picked, setPicked] = useState({ name: "", email: "", notes: "" });
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [error, setError] = useState("");
 
@@ -20,13 +29,31 @@ export default function FreeForm({ subjects }: { subjects: string[] }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) { setError(data.error || "Something went wrong. Please try again."); setState("idle"); return; }
+      setPicked({ name: String(f.get("name") ?? ""), email: String(f.get("email") ?? ""), notes: [f.get("subject"), f.get("year"), f.get("message")].filter(Boolean).join(" | ") });
       setState("done");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {
       setError("Could not send. Check your connection and try again.");
       setState("idle");
     }
   }
 
+  const embed = state === "done" ? calUrl(calLink, picked) : "";
+  if (state === "done" && embed) {
+    return (
+      <div role="status" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <h2 style={{ fontSize: 28 }}>Step 2: pick a time</h2>
+        <p style={{ margin: 0, lineHeight: 1.6 }}>
+          Thanks {picked.name.split(/\s+/)[0]}, your details are saved. Choose a time that suits you and it goes straight into your tutor&apos;s calendar.
+        </p>
+        <iframe title="Pick a time" src={embed} style={{ width: "100%", height: 720, border: "1px solid var(--line)", borderRadius: 16, background: "transparent" }} />
+        <p style={{ margin: 0, fontSize: 13, opacity: 0.7 }}>
+          Can&apos;t see a time that works? Don&apos;t worry, your tutor will also contact you by email or phone.
+        </p>
+        <div><Link href="/" className="btn">Back to the site</Link></div>
+      </div>
+    );
+  }
   if (state === "done") {
     return (
       <div role="status" style={{ display: "flex", flexDirection: "column", gap: 12, padding: 24, border: "1px solid var(--line)", borderRadius: 16 }}>
@@ -86,7 +113,7 @@ export default function FreeForm({ subjects }: { subjects: string[] }) {
       {error && <div className="error" role="alert">{error}</div>}
       <div>
         <button className="btn lg" type="submit" disabled={state === "sending"}>
-          {state === "sending" ? "Sending..." : "Book my free session"}
+          {state === "sending" ? "Sending..." : calLink ? "Next: pick a time" : "Book my free session"}
         </button>
       </div>
       <p style={{ margin: 0, fontSize: 13, opacity: 0.7 }}>

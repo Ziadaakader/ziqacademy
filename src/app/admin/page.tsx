@@ -56,9 +56,9 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
       .select("id, student_name, student_email, minutes, amount_cents, status, created_at, tutors(name)")
       .order("created_at", { ascending: false })
       .limit(50),
-    db().from("free_requests").select("id, name, email, phone, subject, year_level, who, message, status, created_at").order("created_at", { ascending: false }).limit(100),
+    db().from("free_requests").select("*").order("created_at", { ascending: false }).limit(100),
   ]);
-  const freeRows = (freeReqs ?? []) as unknown as { id: string; name: string; email: string; phone: string; subject: string | null; year_level: string | null; who: string | null; message: string | null; status: string; created_at: string }[];
+  const freeRows = (freeReqs ?? []) as unknown as { id: string; name: string; email: string; phone: string; subject: string | null; year_level: string | null; who: string | null; message: string | null; status: string; created_at: string; booked_start?: string | null }[];
 
   const dbError = tutorsError?.message || bookingsError?.message || null;
   const tutorRows = (tutors ?? []) as unknown as TutorRow[];
@@ -178,7 +178,9 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
                   <td>{new Date(r.created_at).toLocaleString("en-AU", { timeZone: "Australia/Melbourne" })}</td>
                   <td>{r.name}<div className="muted" style={{ fontSize: 13 }}>{r.who}</div></td>
                   <td>{r.phone}<div className="muted" style={{ fontSize: 13 }}>{r.email}</div></td>
-                  <td>{[r.subject, r.year_level].filter(Boolean).join(", ")}<div className="muted" style={{ fontSize: 13 }}>{r.message}</div></td>
+                  <td>{[r.subject, r.year_level].filter(Boolean).join(", ")}<div className="muted" style={{ fontSize: 13 }}>{r.message}</div>
+                    {r.booked_start && <div style={{ fontSize: 13, marginTop: 4 }}><b>Booked:</b> {new Date(r.booked_start).toLocaleString("en-AU", { timeZone: "Australia/Melbourne", dateStyle: "medium", timeStyle: "short" })}</div>}
+                  </td>
                   <td>
                     <form action="/api/admin/free" method="post">
                       <input type="hidden" name="id" value={r.id} />

@@ -53,7 +53,7 @@ function detailsPanel(title: string, rows: [string, string][]) {
     <tr><td style="padding:12px 20px 14px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${trs}</table></td></tr></table>`;
 }
 
-export type FreeRequest = { name: string; email: string; phone: string; subject: string; year: string; who: string; message: string };
+export type FreeRequest = { name: string; email: string; phone: string; subject: string; year: string; who: string; message: string; when?: string };
 
 // What the student or parent receives.
 export function confirmationEmail(r: FreeRequest, faq: { q: string; a: string }[]) {
@@ -99,9 +99,12 @@ export function confirmationEmail(r: FreeRequest, faq: { q: string; a: string }[
 export function alertEmail(r: FreeRequest) {
   const tel = r.phone.replace(/[^\d+]/g, "");
   const body =
-    pad(h1(`New free session request`), 30) +
-    pad(p(`<b>${esc(r.name)}</b> (${esc(r.who || "student")}) wants a free session. Reply with times that suit them.`), 14) +
+    pad(h1(r.when ? `Free session booked` : `New free session request`), 30) +
+    pad(p(r.when
+      ? `<b>${esc(r.name)}</b> (${esc(r.who || "student")}) picked a time: <b>${esc(r.when)}</b>. It is in your calendar.`
+      : `<b>${esc(r.name)}</b> (${esc(r.who || "student")}) wants a free session. Reply with times that suit them.`), 14) +
     pad(detailsPanel("Their details", [
+      ...(r.when ? [["Session time", esc(r.when)] as [string, string]] : []),
       ["Name", esc(r.name)],
       ["Phone", `<a href="tel:${esc(tel)}" style="color:${BLUE};text-decoration:none;">${esc(r.phone)}</a>`],
       ["Email", `<a href="mailto:${esc(r.email)}" style="color:${BLUE};text-decoration:none;">${esc(r.email)}</a>`],

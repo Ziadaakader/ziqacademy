@@ -16,10 +16,9 @@ export default async function FreePage() {
     <main className="wrap" style={{ paddingBlock: 56, maxWidth: 640, display: "flex", flexDirection: "column", gap: 16 }}>
       <h1 style={{ fontSize: 44 }}>Book a free session</h1>
       <p style={{ margin: 0, lineHeight: 1.6 }}>
-        A free 30-minute IB session. No payment details and no commitment. Fill in the form and your tutor will
-        contact you with times for the session.
+        A free 30-minute IB session. No payment details and no commitment. {process.env.NEXT_PUBLIC_CALCOM_LINK ? "Fill in the form, then pick a time that suits you." : "Fill in the form and your tutor will contact you with times for the session."}
       </p>
-      <FreeForm subjects={subjects} />
+      <FreeForm subjects={subjects} calLink={process.env.NEXT_PUBLIC_CALCOM_LINK || ""} />
     </main>
   );
 }
