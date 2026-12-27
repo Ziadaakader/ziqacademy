@@ -58,11 +58,17 @@ export type FreeRequest = { name: string; email: string; phone: string; subject:
 // What the student or parent receives.
 export function confirmationEmail(r: FreeRequest, faq: { q: string; a: string }[]) {
   const first = r.name.split(/\s+/)[0] || r.name;
-  const steps = [
-    "Your tutor reads your request and picks times that suit you.",
-    "They contact you by email or phone with those times.",
-    "You pick one and we run your free 30-minute session online.",
-  ]
+  const steps = (r.when
+    ? [
+        "Look out for the calendar invite from Cal.com. It has your meeting link.",
+        "Have a topic or a question you are stuck on ready.",
+        "Join at your time. We run 30 minutes, one-on-one.",
+      ]
+    : [
+        "Your tutor reads your request and picks times that suit you.",
+        "They contact you by email or phone with those times.",
+        "You pick one and we run your free 30-minute session online.",
+      ])
     .map((t, i) => `<tr><td valign="top" style="width:26px;padding:5px 0;font-family:${HEAD};font-size:15px;line-height:23px;color:${BLUE};font-weight:bold;">${i + 1}</td><td style="padding:5px 0;font-family:${FONT};font-size:15px;line-height:23px;color:#212a44;">${t}</td></tr>`)
     .join("");
   const faqs = faq
@@ -71,9 +77,12 @@ export function confirmationEmail(r: FreeRequest, faq: { q: string; a: string }[
     .join("");
 
   const body =
-    pad(h1(`You’re in, ${esc(first)}.`), 30) +
-    pad(p(`Thanks for asking for a free session with ZIQ Academy. <b>Your tutor will contact you with times for the session.</b> You don’t need to do anything else right now.`), 14) +
-    pad(detailsPanel("Your request", [
+    pad(h1(r.when ? `You’re booked, ${esc(first)}.` : `You’re in, ${esc(first)}.`), 30) +
+    pad(p(r.when
+      ? `Your free session with ZIQ Academy is on <b>${esc(r.when)}</b> (Melbourne time). You can reschedule or cancel from the Cal.com invite.`
+      : `Thanks for asking for a free session with ZIQ Academy. <b>Your tutor will contact you with times for the session.</b> You don’t need to do anything else right now.`), 14) +
+    pad(detailsPanel(r.when ? "Your booking" : "Your request", [
+      ...(r.when ? [["Session time", esc(r.when)] as [string, string]] : []),
       ["Name", esc(r.name)],
       ["Phone", esc(r.phone)],
       ["Email", esc(r.email)],
@@ -89,7 +98,7 @@ export function confirmationEmail(r: FreeRequest, faq: { q: string; a: string }[
     `<tr><td style="height:26px;line-height:26px;font-size:1px;">&nbsp;</td></tr>`;
 
   return shell({
-    preheader: "Your tutor will contact you with times for your free session.",
+    preheader: r.when ? `Your free session is booked for ${r.when}.` : "Your tutor will contact you with times for your free session.",
     body,
     footer: `ZIQ Academy · IB tutoring for Year 11 and 12, online across Australia<br>You got this email because someone asked for a free session using this address. If that wasn’t you, you can ignore it. <a href="${siteUrl()}/privacy" style="color:${BLUE};">Privacy policy</a>`,
   });

@@ -44,6 +44,8 @@ export async function POST(req: Request) {
   // Email alerts are optional and never block the booking. The wording lives in src/lib/emailTemplates.ts.
   const info = { name, email, phone, subject, year, who, message };
   const owner = process.env.NOTIFY_EMAIL || process.env.NEXT_PUBLIC_CONTACT_EMAIL;
+  // With Cal.com switched on, the emails go out when they actually book a time (see api/calcom/webhook).
+  if (process.env.NEXT_PUBLIC_CALCOM_LINK) return NextResponse.json({ ok: true });
   if (owner) {
     const err = await sendEmail({
       to: owner,

@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "crypto";
 import { db } from "@/lib/supabase";
 import { sendEmail } from "@/lib/notify";
-import { alertEmail } from "@/lib/emailTemplates";
+import { alertEmail, confirmationEmail } from "@/lib/emailTemplates";
+import { getContent } from "@/lib/content";
 
 export const runtime = "nodejs";
 
@@ -68,6 +69,20 @@ export async function POST(req: Request) {
       }),
     });
     if (err) console.error("Booking alert not sent:", err);
+  }
+  // The student or parent gets a branded confirmation too (needs FROM_EMAIL on your verified domain).
+  if (process.env.FROM_EMAIL) {
+    const info = {
+      name: row?.name || att?.name || email, email, phone: row?.phone || att?.phoneNumber || "",
+      subject: row?.subject || "", year: row?.year_level || "", who: row?.who || "", message: row?.message || "", when,
+    };
+    const content = await getContent("published").catch(() => null);
+    const err = await sendEmail({
+      to: email, replyTo: owner || undefined,
+      subject: event === "BOOKING_RESCHEDULED" ? "Your free session has moved" : "Your free session is booked",
+      html: confirmationEmail(info, content?.faq ?? []),
+    });
+    if (err) console.error("Booking confirmation not sent:", err);
   }
   return NextResponse.json({ ok: true });
 }
