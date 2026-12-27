@@ -2,6 +2,7 @@ import { fmtNum } from "@/lib/cms";
 import { db } from "@/lib/supabase";
 import { isAdmin } from "@/lib/admin";
 import { dollars } from "@/lib/format";
+import DeleteRequest from "./DeleteRequest";
 
 export const dynamic = "force-dynamic";
 
@@ -77,14 +78,6 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
             RESEND_API_KEY: {process.env.RESEND_API_KEY ? "set" : "MISSING"} · NOTIFY_EMAIL: {process.env.NOTIFY_EMAIL ? "set" : "MISSING"} ·
             FROM_EMAIL: {process.env.FROM_EMAIL ? "set" : "not set (students get no confirmation)"}
           </div>
-          <form action="/api/admin/email-test" method="post">
-            <button className="btn small" type="submit">Send me a test email</button>
-          </form>
-          {searchParams.mail && (
-            searchParams.mail === "ok"
-              ? <div role="status">Test email sent. Check your inbox and spam.</div>
-              : <div className="error" role="alert">Failed: {searchParams.mail}</div>
-          )}
         </div>
       </section>
       <section style={{ display: "flex", flexDirection: "column", gap: 16 }}>
@@ -188,6 +181,7 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
                       <input type="hidden" name="status" value={r.status === "new" ? "contacted" : "new"} />
                       <button className="btn small" type="submit">{r.status === "new" ? "New: mark contacted" : "Contacted: undo"}</button>
                     </form>
+                    <DeleteRequest id={r.id} name={r.name} />
                   </td>
                 </tr>
               ))}

@@ -34,7 +34,13 @@ export async function POST(req: Request) {
   // The same person pressing the button twice should not make two requests.
   const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
   const { data: dup } = await db().from("free_requests").select("id").eq("email", email).gte("created_at", since).limit(1);
-  if (dup && dup.length) return NextResponse.json({ ok: true });
+  if (dup && dup.length) {
+    // Same person sending the form again (for example to fix the subject). Keep their latest answers, not the first ones.
+    await db().from("free_requests").update({
+      name, phone, subject: subject || null, year_level: year || null, who: who || null, message: message || null,
+    }).eq("id", (dup[0] as { id: string }).id);
+    return NextResponse.json({ ok: true });
+  }
 
   const { error } = await db().from("free_requests").insert({
     name, email, phone, subject: subject || null, year_level: year || null, who: who || null, message: message || null,
