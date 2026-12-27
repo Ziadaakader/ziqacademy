@@ -146,7 +146,7 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
 
     // Node geometry
     const stuckIdx = Math.min(2, NN - 1);
-    const linePos = (k: number) => ({ x: lerp(W * 0.14, W * 0.86, NN === 1 ? 0.5 : k / (NN - 1)), y: H * 0.3 });
+    const linePos = (k: number) => ({ x: lerp(W * (W <= 700 ? 0.09 : 0.14), W * (W <= 700 ? 0.91 : 0.86), NN === 1 ? 0.5 : k / (NN - 1)), y: H * 0.3 });
     const web = () => (W > 900 ? { cx: W / 2, cy: H * 0.31, R: Math.min(W * 0.22, H * 0.19) } : { cx: W / 2, cy: H * 0.3, R: Math.min(W * 0.28, H * 0.17) });
     const pentPos = (k: number) => {
       const w = web(); const a = (-90 + (k * 360) / NN) * (Math.PI / 180);
@@ -172,7 +172,9 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
     };
     const scrollYFor = (i: number, f: number) => {
       const r = wrap.current!.getBoundingClientRect();
-      return window.scrollY + r.top + (STARTS[i] + LENS[i] * f) * SH;
+      // exact inverse of sceneAt(): same range the scroll progress is measured over, so it is right on phones too
+      const range = Math.max(1, r.height - SH);
+      return window.scrollY + r.top + (((STARTS[i] + LENS[i] * f) / SUM) * range);
     };
 
     const th = () => live.current.c.theme;
@@ -282,7 +284,9 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
         const ac = th().accent;
         // two thin rings
         ctx.lineWidth = 1; ctx.strokeStyle = "rgba(147,168,255,.22)";
-        ctx.globalAlpha = intro * (1 - fly);
+        // words, rings and centre text vanish the moment the circle starts to break up; only the dots keep flying
+        const words = 1 - sm(T, 0.02, 0.28);
+        ctx.globalAlpha = intro * words;
         ctx.beginPath(); ctx.arc(d.cx, d.cy, d.R * 0.78, 0, 6.283); ctx.stroke();
         ctx.beginPath(); ctx.arc(d.cx, d.cy, d.R * 0.4, 0, 6.283); ctx.stroke();
         ctx.fillStyle = "#EAF0FF"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -305,11 +309,14 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
           ctx.globalAlpha = alpha;
           ctx.fillStyle = k === stuckIdx && T > 1.2 ? ac : "#4a66ff";
           ctx.beginPath(); ctx.arc(x, y, 5 + (k === stuckIdx ? 2 * Math.sin(t * 0.004) : 0), 0, 6.283); ctx.fill();
+          if (words > 0.01) {
+          ctx.globalAlpha = alpha * words;
           ctx.fillStyle = "#EAF0FF"; ctx.font = `600 ${fs}px "Bricolage Grotesque", sans-serif`;
           const cs = Math.cos(a), right = cs >= -0.15;
           ctx.textAlign = fly > 0.5 ? "center" : right ? "left" : "right"; ctx.textBaseline = "middle";
           const off = fly > 0.5 ? 0 : 14 * (1 - fly);
           ctx.fillText(name, x + (fly > 0.5 ? 0 : (right ? off : -off)), y + (fly > 0.5 ? 16 : 0));
+          }
         }
         ctx.globalAlpha = 1;
       }
@@ -396,16 +403,21 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
           ctx.fillStyle = colFlip([74, 102, 255], AC, yellow);
           ctx.beginPath(); ctx.arc(x, y, rad, 0, 6.283); ctx.fill(); ctx.shadowBlur = 0;
           // label
-          const fs = W > 900 ? 15 : 12;
+          const narrow = W <= 700;
+          const fs = W > 900 ? 15 : narrow ? 13 : 12;
           ctx.font = `500 ${fs}px Inter, system-ui, sans-serif`;
           const stepLabel = 1 - toLine, subj = toLine * (1 - toPort);
-          if (stepLabel > 0.02 && k < 5) {
-            const up = k % 2 === 0;
+          // On a phone the nodes are only ~40px apart, so only every other label is drawn, all above the line
+          // (with "stuck here" below), which keeps every word readable.
+          if (stepLabel > 0.02 && k < 5 && (!narrow || k % 2 === 0)) {
+            const up = narrow ? true : k % 2 === 0;
             ctx.globalAlpha = al * stepLabel; ctx.fillStyle = "#eaf0ff";
             ctx.fillText(STEP_LABELS[k], x, y + (up ? -28 : 28));
             if (isStuck && yellow > 0.1) { ctx.fillStyle = ACH; ctx.globalAlpha = al * stepLabel * yellow; ctx.fillText("stuck here", x, y + 30); }
+          } else if (stepLabel > 0.02 && narrow && isStuck && yellow > 0.1) {
+            ctx.fillStyle = ACH; ctx.globalAlpha = al * stepLabel * yellow; ctx.fillText("stuck here", x, y + 30);
           }
-          if (subj > 0.02) {
+          if (subj > 0.02 && !narrow) {
             const w2 = web(); const ang = Math.atan2(y - w2.cy, x - w2.cx);
             ctx.globalAlpha = al * subj; ctx.fillStyle = k === hov ? ACH : "#eaf0ff";
             ctx.font = `600 ${W > 900 ? 17 : 13}px "Bricolage Grotesque", Inter, sans-serif`;

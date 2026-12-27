@@ -126,6 +126,12 @@ export default function SiteChrome({ initial, children }: { initial: Chrome; chi
     if (p !== "/" || pathname !== "/") return; // ordinary navigation
     e.preventDefault();
     if (!h) { window.scrollTo({ top: 0, behavior: "smooth" }); history.replaceState(null, "", "/"); return; }
+    // On a phone the open menu makes the bar taller, which changes the page's measurements. Close it first and
+    // let the layout settle, otherwise the jump is calculated from the wrong sizes and lands on the wrong part.
+    if (open) {
+      window.setTimeout(() => { if (goAnchor(h)) history.replaceState(null, "", "/#" + h); }, 160);
+      return;
+    }
     if (goAnchor(h)) history.replaceState(null, "", "/#" + h);
   };
 
