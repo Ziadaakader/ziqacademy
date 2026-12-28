@@ -45,21 +45,17 @@ var nav=(performance.getEntriesByType&&performance.getEntriesByType("navigation"
 var inside=false;try{inside=!!document.referrer&&new URL(document.referrer).origin===location.origin}catch(e){}
 var opened=g("sessionStorage","ziq-opened")==="1",v={n:0,last:0};try{v=JSON.parse(g("localStorage","ziq-visits"))||v}catch(e){}
 var deep=location.hash&&location.hash!=="#top",kind,force=q.get("welcome");
-var LINES={first:"Hi, welcome to ZIQ Academy.",long:"Good to see you again.",return:"Welcome back.",regular:"You again. Good.",refresh:""};
-var AGAIN=["From the top.","One more time.","Still finding the step.","Back to the start.","Same step, fresh start."];
+var LINES={first:"Hi, welcome to ZIQ Academy.",return:"Welcome back."};
 if(force&&LINES[force]!==undefined)kind=force;
 else if(calm||deep||nav==="back_forward")kind="";
-else if(nav==="reload"){kind="refresh"}
+else if(nav==="reload")kind="";
 else if(opened||inside)kind="";
 else if(!v.n)kind="first";
-else if(v.last&&Date.now()-v.last>2592e6)kind="long";
-else if(v.n>=5)kind="regular";
 else kind="return";
 if(!force&&!opened&&!inside&&nav==="navigate")p("localStorage","ziq-visits",JSON.stringify({n:v.n+1,last:Date.now()}));
 p("sessionStorage","ziq-opened","1");
 if(!kind)return;
 var line=LINES[kind];
-if(kind==="refresh"){var n=+g("sessionStorage","ziq-refreshed")||0;line=AGAIN[n%AGAIN.length];p("sessionStorage","ziq-refreshed",String(n+1))}
 h.setAttribute("data-welcome",kind);h.setAttribute("data-welcome-line",line);
 }catch(e){}})();` }} />
       </head>
