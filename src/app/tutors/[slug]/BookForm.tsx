@@ -4,7 +4,7 @@ import { useState } from "react";
 import { dollars, priceFor } from "@/lib/format";
 
 export default function BookForm({ tutorId, rateCentsPerHour }: { tutorId: string; rateCentsPerHour: number }) {
-  const [minutes, setMinutes] = useState(60);
+  const [minutes, setMinutes] = useState(0);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
