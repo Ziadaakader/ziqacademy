@@ -52,6 +52,19 @@ function Words({ text, base = 0 }: { text: string; base?: number }) {
 
 type Props = { c: SiteContent; ib: number | null; atar: number | null; email?: string; phone?: string; allowEmbed?: boolean };
 
+// "It is 11:02 am here in Melbourne." A small, human detail that is quietly live.
+function MelbourneTime() {
+  const [t, setT] = useState("");
+  useEffect(() => {
+    const tick = () => setT(new Date().toLocaleTimeString("en-AU", { timeZone: "Australia/Melbourne", hour: "numeric", minute: "2-digit" }).replace(/\s/g, " "));
+    tick();
+    const id = window.setInterval(tick, 20000);
+    return () => window.clearInterval(id);
+  }, []);
+  if (!t) return null;
+  return <div className="hero-time"><i aria-hidden="true" />It is {t} here in Melbourne. Say hi.</div>;
+}
+
 export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = false }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -582,6 +595,7 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
             <Link href="/#tutor" className="btn ghost lg" onClick={(e) => { e.preventDefault(); go(5, 0.14); }} data-f="hero.cta2Label">{c.hero.cta2Label}</Link>
           </div>
           <div className="muted" style={{ fontSize: 15 }} data-f="hero.note">{c.hero.note}</div>
+          <MelbourneTime />
           <div className="scroll-cue" aria-hidden="true" data-f="hero.cue">{c.hero.cue}</div>
         </div>
 

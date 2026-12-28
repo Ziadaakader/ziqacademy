@@ -79,3 +79,13 @@ html.dot-cursor input, html.dot-cursor textarea { cursor: text !important; }
 .ask-panel form button:disabled { opacity: .4; cursor: default; }
 @media (max-width: 640px) { .ask { right: 16px; bottom: 16px; } .ask-tip { display: none; } .ask-panel { right: 16px; bottom: 80px; } }
 @media (prefers-reduced-motion: reduce) { .ask-edge, .ask-dot, .ask-orb, .ask-panel { animation: none; } }
+
+/* the phone menu opens like a ripple from the Menu button, and its links rise in one by one */
+@media (max-width: 900px) {
+  .nav-sheet { animation: sheet-open .7s var(--ease-ios) both; }
+  .nav-sheet a { animation: wrise .7s var(--ease-ios) backwards; animation-delay: calc(var(--k, 0) * 55ms + 160ms); }
+  .nav-sheet a:nth-child(1) { --k: 0; } .nav-sheet a:nth-child(2) { --k: 1; } .nav-sheet a:nth-child(3) { --k: 2; } .nav-sheet a:nth-child(4) { --k: 3; }
+  .nav-sheet a:nth-child(5) { --k: 4; } .nav-sheet a:nth-child(6) { --k: 5; } .nav-sheet a:nth-child(7) { --k: 6; } .nav-sheet a:nth-child(8) { --k: 7; }
+}
+@keyframes sheet-open { from { clip-path: circle(0 at calc(100% - 40px) 0); } to { clip-path: circle(160% at calc(100% - 40px) 0); } }
+@media (prefers-reduced-motion: reduce) { .nav-sheet, .nav-sheet a { animation: none !important; } }

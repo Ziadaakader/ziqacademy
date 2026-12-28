@@ -17,13 +17,13 @@ export const siteUrl = () => (process.env.SITE_URL || "https://ziqacademy.com.au
 
 function shell(opts: { preheader: string; body: string; footer: string }) {
   const url = siteUrl();
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"></head>
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"></head>
 <body style="margin:0;padding:0;background:${PAGE};">
 <div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;color:${PAGE};">${esc(opts.preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PAGE};"><tr><td align="center" style="padding:28px 12px;">
   <table role="presentation" width="640" cellpadding="0" cellspacing="0" style="width:100%;max-width:640px;background:#ffffff;border:1px solid ${LINE};border-radius:16px;">
-    <tr><td align="center" bgcolor="${NAVY}" style="background:${NAVY};border-radius:16px 16px 0 0;padding:22px 16px 18px;">
-      <a href="${url}" style="text-decoration:none;"><img src="${url}/brand/ziq-email-logo.png" width="120" height="71" alt="ZIQ Academy" style="display:block;border:0;width:120px;height:auto;"></a>
+    <tr><td align="center" bgcolor="${NAVY}" style="background:${NAVY};border-radius:16px 16px 0 0;padding:0;line-height:0;font-size:0;">
+      <a href="${url}" style="text-decoration:none;"><img src="${url}/brand/ziq-email-header.png" width="640" height="130" alt="ZIQ Academy" style="display:block;border:0;width:100%;max-width:640px;height:auto;border-radius:16px 16px 0 0;"></a>
     </td></tr>
     <tr><td bgcolor="${YELLOW}" style="background:${YELLOW};height:4px;line-height:4px;font-size:1px;">&nbsp;</td></tr>
     ${opts.body}

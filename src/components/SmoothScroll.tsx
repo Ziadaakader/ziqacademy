@@ -14,8 +14,8 @@ export default function SmoothScroll() {
     if (reduce || coarse || window.self !== window.top || path.startsWith("/admin")) return;
 
     const lenis = new Lenis({
-      duration: 1.1,
-      easing: (t: number) => 1 - Math.pow(1 - t, 4), // ease-out quart: quick start, soft landing
+      lerp: 0.085, // each frame glides 8.5% of the remaining way: a soft, floaty landing
+      wheelMultiplier: 0.8,
       smoothWheel: true,
     });
     (window as unknown as { __lenis?: Lenis }).__lenis = lenis;
