@@ -3,6 +3,7 @@ import { db } from "@/lib/supabase";
 import { isAdmin } from "@/lib/admin";
 import { dollars } from "@/lib/format";
 import DeleteRequest from "./DeleteRequest";
+import PaymentLinkTool from "./PaymentLinkTool";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,7 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
     );
   }
 
-  const [{ data: tutors, error: tutorsError }, { data: bookings, error: bookingsError }, { data: freeReqs }] = await Promise.all([
+  const [{ data: tutors, error: tutorsError }, { data: bookings, error: bookingsError }, { data: freeReqs }, { data: reportsData }] = await Promise.all([
     db()
       .from("tutors")
       .select("id, name, wwcc_status, visible, school, ib_score, subjects, bio, rate_cents_per_hour, tutor_private(email, wwcc_number, wwcc_expiry)")
@@ -58,7 +59,9 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
       .order("created_at", { ascending: false })
       .limit(50),
     db().from("free_requests").select("*").order("created_at", { ascending: false }).limit(100),
+    db().from("lesson_reports").select("id, student_name, student_email, lesson_date, rating, created_at").order("created_at", { ascending: false }).limit(15),
   ]);
+  const reportRows = (reportsData ?? []) as unknown as { id: string; student_name: string | null; student_email: string; lesson_date: string | null; rating: number | null; created_at: string }[];
   const freeRows = (freeReqs ?? []) as unknown as { id: string; name: string; email: string; phone: string; subject: string | null; year_level: string | null; who: string | null; message: string | null; status: string; created_at: string; booked_start?: string | null; no_time?: boolean | null }[];
 
   const dbError = tutorsError?.message || bookingsError?.message || null;
@@ -72,6 +75,24 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
         <div>
           <a className="btn" href="/admin/builder">Open the builder</a>
         </div>
+      </section>
+      <section style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <h2 style={{ fontSize: 28 }}>Lesson report</h2>
+        <p className="muted" style={{ margin: 0 }}>Send after a lesson: how it went, what you covered and the homework. Add a Stripe payment link and the same email carries the Pay button, so a payment never goes out without the lesson notes.</p>
+        <PaymentLinkTool />
+        {reportRows.length > 0 && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <b>Recent reports</b>
+            {reportRows.map((r) => (
+              <form key={r.id} action="/api/admin/reports" method="post" style={{ display: "flex", gap: 12, alignItems: "center", fontSize: 14, flexWrap: "wrap" }}>
+                <input type="hidden" name="id" value={r.id} />
+                <span style={{ minWidth: 110 }}>{r.lesson_date ? new Date(r.lesson_date + "T12:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : new Date(r.created_at).toLocaleDateString("en-AU")}</span>
+                <span style={{ flex: "1 1 160px" }}><b>{r.student_name || r.student_email}</b> · {r.rating}/5</span>
+                <button className="btn small" type="submit" style={{ color: "#d33" }}>Delete</button>
+              </form>
+            ))}
+          </div>
+        )}
       </section>
       <section style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <h2 style={{ fontSize: 28 }}>Tutors and WWCC checks</h2>

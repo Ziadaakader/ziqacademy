@@ -136,3 +136,79 @@ export function alertEmail(r: FreeRequest) {
     footer: `Sent by your ZIQ Academy website. Replying to this email goes to ${esc(r.name)}.`,
   });
 }
+
+
+export type PaymentEmail = { name: string; title: string; description: string; amount: string; image: string; link: string; note: string };
+
+// The "here is your payment link" email. The button and wording follow the product the link is for.
+export function paymentEmail(r: PaymentEmail) {
+  const first = r.name.split(/\s+/)[0] || r.name || "there";
+  const label = r.amount ? `Pay ${esc(r.amount)} now` : "Pay now";
+  const body =
+    pad(h1(`Hi ${esc(first)}, here’s your payment link.`), 30) +
+    pad(p(`Thanks for choosing ZIQ Academy.${r.title ? ` This link is for <b>${esc(r.title)}</b>.` : ""} You pay on Stripe’s secure page and get a receipt by email straight away.`), 14) +
+    (r.note ? pad(p(esc(r.note).replace(/\n/g, "<br>")), 14) : "") +
+    (r.image ? pad(`<img src="${esc(r.image)}" alt="" width="570" style="display:block;width:100%;max-width:570px;height:auto;border-radius:12px;border:0;">`, 18) : "") +
+    pad(detailsPanel(esc(r.title || "Your session"), [
+      ["Price", esc(r.amount)],
+      ["Details", esc(r.description)],
+      ["For", esc(r.name)],
+    ]), 20) +
+    pad(button(esc(r.link), label), 24) +
+    pad(`<p style="margin:0;font-family:${FONT};font-size:12px;line-height:18px;color:${MUTED};">Button not working? Copy this into your browser:<br><a href="${esc(r.link)}" style="color:${BLUE};word-break:break-all;">${esc(r.link)}</a></p>`, 12) +
+    pad(h2("What happens next"), 28) +
+    pad(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${[
+      "Pay using the button above. It takes about a minute.",
+      "Reply to this email with a few times that suit you this week.",
+      "We lock in your session and send you the meeting link.",
+    ].map((t, i) => `<tr><td valign="top" style="width:34px;padding:6px 0;"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="${BLUE}" style="background:${BLUE};border-radius:50%;width:24px;height:24px;font-family:${FONT};font-size:12px;font-weight:bold;color:#ffffff;">${i + 1}</td></tr></table></td><td style="padding:6px 0;font-family:${FONT};font-size:14px;line-height:22px;color:#212a44;">${t}</td></tr>`).join("")}</table>`, 8) +
+    pad(p(`If the link won’t open on school Wi-Fi, try mobile data or home Wi-Fi. School filters sometimes block it. Questions? Just reply to this email.`), 22) +
+    `<tr><td style="height:26px;line-height:26px;font-size:1px;">&nbsp;</td></tr>`;
+  return shell({
+    preheader: `Your ZIQ Academy payment link${r.title ? `: ${r.title}` : ""}.`,
+    body,
+    footer: `ZIQ Academy · IB tutoring for Year 11 and 12, online across Australia<br>You got this email because ZIQ Academy sent you a payment link. <a href="${siteUrl()}/privacy" style="color:${BLUE};">Privacy policy</a>`,
+  });
+}
+
+
+export type ReportEmail = {
+  name: string; tutor: string; date: string; minutes: number; rating: number; summary: string; homework: string;
+  pay?: { title: string; amount: string; description: string; image: string; link: string };
+};
+const RATING = ["Poor", "Below average", "Good", "Great", "Excellent"];
+
+// The lesson report sent after a session: what we covered, how it went, homework, and (optionally) the payment link.
+export function reportEmail(r: ReportEmail) {
+  const first = r.name.split(/\s+/)[0] || r.name || "there";
+  const stars = (n: number) => Array.from({ length: 5 }, (_, i) => `<span style="display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:5px;background:${i < n ? YELLOW : "#dfe5f5"};"></span>`).join("");
+  const para = (t: string) => esc(t).replace(/\n/g, "<br>");
+  const dur = r.minutes ? (r.minutes % 60 === 0 ? `${r.minutes / 60} hr` : r.minutes > 60 ? `${Math.floor(r.minutes / 60)} hr ${r.minutes % 60} min` : `${r.minutes} min`) : "";
+  const pay = r.pay;
+  const body =
+    pad(h1(`Tutoring with ${esc(r.tutor)}`), 30) +
+    pad(p(`Hi ${esc(first)}, here is your lesson report.`), 12) +
+    pad(detailsPanel("Lesson details", [
+      ["Date", esc(r.date)],
+      ["Length", esc(dur)],
+      ["Tutor", esc(r.tutor)],
+      ["How it went", r.rating ? `${stars(r.rating)}<span style="font-weight:bold;"> ${r.rating}/5 ${RATING[r.rating - 1]}</span>` : ""],
+    ]), 18) +
+    pad(h2("What we covered"), 28) +
+    pad(p(para(r.summary)), 8) +
+    (r.homework ? pad(h2("Homework before the next lesson"), 26) + pad(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${LINE};border-radius:12px;background:${PANEL};"><tr><td style="padding:14px 18px;font-family:${FONT};font-size:14px;line-height:22px;color:#212a44;">${para(r.homework)}</td></tr></table>`, 8) : "") +
+    (pay
+      ? pad(h2("Payment"), 30) +
+        pad(p(`${pay.title ? `This is the payment link for <b>${esc(pay.title)}</b>.` : "Here is your payment link."} You pay on Stripe’s secure page and get a receipt by email straight away.`), 8) +
+        (pay.image ? pad(`<img src="${esc(pay.image)}" alt="" width="570" style="display:block;width:100%;max-width:570px;height:auto;border-radius:12px;border:0;">`, 14) : "") +
+        pad(button(esc(pay.link), pay.amount ? `Pay ${esc(pay.amount)} now` : "Pay now"), 16) +
+        pad(`<p style="margin:0;font-family:${FONT};font-size:12px;line-height:18px;color:${MUTED};">Button not working? Copy this into your browser:<br><a href="${esc(pay.link)}" style="color:${BLUE};word-break:break-all;">${esc(pay.link)}</a></p>`, 10)
+      : "") +
+    pad(p(`Questions about the lesson, or want to book the next one? Just reply to this email.`), 28) +
+    `<tr><td style="height:26px;line-height:26px;font-size:1px;">&nbsp;</td></tr>`;
+  return shell({
+    preheader: `Your lesson report from ${r.tutor}, ${r.date}.`,
+    body,
+    footer: `ZIQ Academy · IB tutoring for Year 11 and 12, online across Australia<br>You got this email because ${esc(r.tutor)} sent you a lesson report. <a href="${siteUrl()}/privacy" style="color:${BLUE};">Privacy policy</a>`,
+  });
+}

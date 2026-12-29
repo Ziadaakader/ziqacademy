@@ -1,0 +1,65 @@
+import { NextResponse } from "next/server";
+import { isAdmin } from "@/lib/admin";
+import { sendEmail } from "@/lib/notify";
+import { paymentEmail, reportEmail } from "@/lib/emailTemplates";
+import { db } from "@/lib/supabase";
+import { lookupPaymentLink, validPaymentLink } from "@/lib/paymentLink";
+
+export const runtime = "nodejs";
+
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+// Admin only. action "lookup": read the product from Stripe. "preview": return the email's HTML. "send": email it.
+export async function POST(req: Request) {
+  if (!isAdmin()) return NextResponse.json({ error: "Not allowed" }, { status: 401 });
+  let b: Record<string, unknown>;
+  try { b = await req.json(); } catch { return NextResponse.json({ error: "Invalid request" }, { status: 400 }); }
+  const action = str(b.action, 10);
+  const rawLink = str(b.link, 500);
+  const link = rawLink ? validPaymentLink(rawLink) : "";
+  if (rawLink && !link) return NextResponse.json({ error: "That is not a Stripe link. It should start with https://buy.stripe.com/" }, { status: 400 });
+
+  if (action === "lookup") {
+    if (!link) return NextResponse.json({ error: "Paste a Stripe payment link first." }, { status: 400 });
+    try { return NextResponse.json({ ok: true, info: await lookupPaymentLink(link) }); }
+    catch (e) { return NextResponse.json({ error: e instanceof Error ? e.message : "Lookup failed" }, { status: 422 }); }
+  }
+
+  const pay = {
+    title: str(b.title, 200), description: str(b.description, 400), amount: str(b.amount, 40),
+    image: /^https:\/\//.test(str(b.image, 500)) ? str(b.image, 500) : "", link: link || "",
+  };
+  const name = str(b.name, 100), summary = str(b.summary, 4000), homework = str(b.homework, 2000), note = str(b.note, 1000);
+  const rating = Math.min(5, Math.max(0, Math.round(Number(b.rating) || 0)));
+  const minutes = Math.min(600, Math.max(0, Math.round(Number(b.minutes) || 0)));
+  const dateIso = /^\d{4}-\d{2}-\d{2}$/.test(str(b.date, 10)) ? str(b.date, 10) : "";
+  const tutor = str(b.tutor, 60) || "Ziad";
+  const dateNice = dateIso ? new Date(dateIso + "T12:00:00").toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "";
+
+  const isReport = !!summary;
+  if (!isReport && !link) return NextResponse.json({ error: "Write the lesson summary, or paste a payment link, or both." }, { status: 400 });
+  if (isReport && !rating) return NextResponse.json({ error: "Pick how the lesson went (1 to 5)." }, { status: 400 });
+  const html = isReport
+    ? reportEmail({ name, tutor, date: dateNice, minutes, rating, summary, homework, pay: link ? pay : undefined })
+    : paymentEmail({ name, ...pay, link: link as string, note });
+  if (action === "preview") return NextResponse.json({ ok: true, html });
+  if (action !== "send") return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+
+  const recipients = [str(b.email, 200), str(b.email2, 200)].map((e) => e.toLowerCase()).filter(Boolean);
+  if (!recipients.length || recipients.some((e) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))) return NextResponse.json({ error: "Enter a valid email address for the student or parent." }, { status: 400 });
+  const owner = process.env.NOTIFY_EMAIL || process.env.NEXT_PUBLIC_CONTACT_EMAIL;
+  const subject = isReport ? `Lesson report: ${name || "your lesson"}${dateNice ? `, ${dateNice}` : ""}` : pay.title ? `Your payment link: ${pay.title}` : "Your ZIQ Academy payment link";
+  for (const to of recipients) {
+    const err = await sendEmail({ to, replyTo: owner || undefined, subject, html });
+    if (err) return NextResponse.json({ error: err }, { status: 502 });
+  }
+  let saved = true;
+  if (isReport) {
+    const { error } = await db().from("lesson_reports").insert({
+      student_name: name || null, student_email: recipients[0], lesson_date: dateIso || null, minutes: minutes || null, rating,
+      summary, homework: homework || null, payment_link: link || null,
+    });
+    if (error) { saved = false; console.error("Report not saved:", error.message); }
+  }
+  return NextResponse.json({ ok: true, saved });
+}
