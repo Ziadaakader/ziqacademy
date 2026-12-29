@@ -59,9 +59,9 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
       .order("created_at", { ascending: false })
       .limit(50),
     db().from("free_requests").select("*").order("created_at", { ascending: false }).limit(100),
-    db().from("lesson_reports").select("id, student_name, student_email, lesson_date, rating, created_at").order("created_at", { ascending: false }).limit(15),
+    db().from("lesson_reports").select("id, student_name, student_email, lesson_date, minutes, rating, summary, homework, payment_link, email_html, sent_to, created_at").order("created_at", { ascending: false }).limit(15),
   ]);
-  const reportRows = (reportsData ?? []) as unknown as { id: string; student_name: string | null; student_email: string; lesson_date: string | null; rating: number | null; created_at: string }[];
+  const reportRows = (reportsData ?? []) as unknown as { id: string; student_name: string | null; student_email: string; lesson_date: string | null; minutes: number | null; rating: number | null; summary: string; homework: string | null; payment_link: string | null; email_html: string | null; sent_to: string | null; created_at: string }[];
   const freeRows = (freeReqs ?? []) as unknown as { id: string; name: string; email: string; phone: string; subject: string | null; year_level: string | null; who: string | null; message: string | null; status: string; created_at: string; booked_start?: string | null; no_time?: boolean | null }[];
 
   const dbError = tutorsError?.message || bookingsError?.message || null;
@@ -84,12 +84,29 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             <b>Recent reports</b>
             {reportRows.map((r) => (
-              <form key={r.id} action="/api/admin/reports" method="post" style={{ display: "flex", gap: 12, alignItems: "center", fontSize: 14, flexWrap: "wrap" }}>
-                <input type="hidden" name="id" value={r.id} />
-                <span style={{ minWidth: 110 }}>{r.lesson_date ? new Date(r.lesson_date + "T12:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : new Date(r.created_at).toLocaleDateString("en-AU")}</span>
-                <span style={{ flex: "1 1 160px" }}><b>{r.student_name || r.student_email}</b> · {r.rating}/5</span>
-                <button className="btn small" type="submit" style={{ color: "#d33" }}>Delete</button>
-              </form>
+              <details key={r.id} style={{ border: "1px solid var(--line)", borderRadius: 12, padding: "10px 14px" }}>
+                <summary style={{ cursor: "pointer", display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", fontSize: 14 }}>
+                  <span style={{ minWidth: 110 }}>{r.lesson_date ? new Date(r.lesson_date + "T12:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : new Date(r.created_at).toLocaleDateString("en-AU")}</span>
+                  <span style={{ flex: "1 1 160px" }}><b>{r.student_name || r.student_email}</b> · {r.rating}/5</span>
+                  <span className="muted">View</span>
+                </summary>
+                <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 12, fontSize: 14, lineHeight: 1.6 }}>
+                  <div className="muted">Sent to {r.sent_to || r.student_email} on {new Date(r.created_at).toLocaleString("en-AU", { timeZone: "Australia/Melbourne", dateStyle: "medium", timeStyle: "short" })}{r.minutes ? ` · ${r.minutes} min lesson` : ""}</div>
+                  <div><b>Summary</b><div style={{ whiteSpace: "pre-wrap" }}>{r.summary}</div></div>
+                  {r.homework && <div><b>Homework</b><div style={{ whiteSpace: "pre-wrap" }}>{r.homework}</div></div>}
+                  {r.payment_link && <div><b>Payment link</b><div style={{ wordBreak: "break-all" }}>{r.payment_link}</div></div>}
+                  {r.email_html && (
+                    <details>
+                      <summary style={{ cursor: "pointer" }}>See the email exactly as the student got it</summary>
+                      <iframe title="Report email" srcDoc={r.email_html} sandbox="" style={{ width: "100%", height: 760, border: "1px solid var(--line)", borderRadius: 12, background: "#fff", marginTop: 8 }} />
+                    </details>
+                  )}
+                  <form action="/api/admin/reports" method="post">
+                    <input type="hidden" name="id" value={r.id} />
+                    <button className="btn small" type="submit" style={{ color: "#d33" }}>Delete</button>
+                  </form>
+                </div>
+              </details>
             ))}
           </div>
         )}

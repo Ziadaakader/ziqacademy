@@ -212,3 +212,27 @@ export function reportEmail(r: ReportEmail) {
     footer: `ZIQ Academy · IB tutoring for Year 11 and 12, online across Australia<br>You got this email because ${esc(r.tutor)} sent you a lesson report. <a href="${siteUrl()}/privacy" style="color:${BLUE};">Privacy policy</a>`,
   });
 }
+
+
+// What the tutor (you) gets after sending a lesson report: proof it went, with the key details.
+export function reportSentEmail(r: { name: string; to: string[]; date: string; minutes: number; rating: number; summary: string; homework: string; hasPayment: boolean }) {
+  const body =
+    pad(h1("Report sent"), 30) +
+    pad(p(`Your lesson report for <b>${esc(r.name || "your student")}</b> was sent to <b>${esc(r.to.join(", "))}</b>.${r.hasPayment ? " It included the payment link." : ""}`), 14) +
+    pad(detailsPanel("What was sent", [
+      ["Student", esc(r.name)],
+      ["Sent to", esc(r.to.join(", "))],
+      ["Lesson", esc(`${r.date}${r.minutes ? `, ${r.minutes} min` : ""}`)],
+      ["How it went", r.rating ? `${r.rating}/5 ${RATING[r.rating - 1]}` : ""],
+      ["Summary", esc(r.summary.length > 400 ? r.summary.slice(0, 400) + "..." : r.summary).replace(/\n/g, "<br>")],
+      ["Homework", esc(r.homework)],
+    ]), 20) +
+    pad(button(`${siteUrl()}/admin`, "Open reports in admin"), 24) +
+    pad(p(`Replies from the student or parent come straight to your inbox.`), 20) +
+    `<tr><td style="height:26px;line-height:26px;font-size:1px;">&nbsp;</td></tr>`;
+  return shell({
+    preheader: `Your lesson report for ${r.name || "your student"} was sent.`,
+    body,
+    footer: `ZIQ Academy · this is a confirmation for you, the student did not receive this one.`,
+  });
+}

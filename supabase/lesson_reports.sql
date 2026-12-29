@@ -12,3 +12,7 @@ create table if not exists lesson_reports (
   payment_link text
 );
 alter table lesson_reports enable row level security;
+
+-- Added later: keep the exact email and who it went to, so you can open it from Recent reports. Safe to run twice.
+alter table lesson_reports add column if not exists email_html text;
+alter table lesson_reports add column if not exists sent_to text;

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { isAdmin } from "@/lib/admin";
 import { sendEmail } from "@/lib/notify";
-import { paymentEmail, reportEmail } from "@/lib/emailTemplates";
+import { paymentEmail, reportEmail, reportSentEmail } from "@/lib/emailTemplates";
 import { db } from "@/lib/supabase";
 import { lookupPaymentLink, validPaymentLink } from "@/lib/paymentLink";
 
@@ -57,9 +57,20 @@ export async function POST(req: Request) {
   if (isReport) {
     const { error } = await db().from("lesson_reports").insert({
       student_name: name || null, student_email: recipients[0], lesson_date: dateIso || null, minutes: minutes || null, rating,
-      summary, homework: homework || null, payment_link: link || null,
+      summary, homework: homework || null, payment_link: link || null, email_html: html, sent_to: recipients.join(", "),
     });
     if (error) { saved = false; console.error("Report not saved:", error.message); }
+  }
+  // A copy for you, so you know it went (this one is not sent to the student).
+  if (owner) {
+    const e2 = await sendEmail({
+      to: owner,
+      subject: `Report sent: ${name || recipients[0]}${dateNice ? `, ${dateNice}` : ""}`,
+      html: isReport
+        ? reportSentEmail({ name, to: recipients, date: dateNice, minutes, rating, summary, homework, hasPayment: !!link })
+        : reportSentEmail({ name, to: recipients, date: "Payment link only", minutes: 0, rating: 0, summary: pay.title ? `Payment link for ${pay.title} ${pay.amount}` : "Payment link", homework: "", hasPayment: true }),
+    });
+    if (e2) console.error("Owner confirmation not sent:", e2);
   }
   return NextResponse.json({ ok: true, saved });
 }
