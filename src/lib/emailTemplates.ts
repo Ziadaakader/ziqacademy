@@ -236,3 +236,34 @@ export function reportSentEmail(r: { name: string; to: string[]; date: string; m
     footer: `ZIQ Academy · this is a confirmation for you, the student did not receive this one.`,
   });
 }
+
+
+// You: "they paid".
+export function paidEmail(r: { name: string; amount: string; title: string; payer: string }) {
+  const body =
+    pad(h1("Payment received"), 30) +
+    pad(p(`<b>${esc(r.name)}</b> paid${r.amount ? ` <b>${esc(r.amount)}</b>` : ""}${r.title ? ` for ${esc(r.title)}` : ""} using the link you sent.`), 14) +
+    pad(detailsPanel("Payment", [["Student", esc(r.name)], ["Amount", esc(r.amount)], ["For", esc(r.title)], ["Paid by", esc(r.payer)]]), 20) +
+    pad(button(`${siteUrl()}/admin`, "Open reports in admin"), 24) +
+    `<tr><td style="height:26px;line-height:26px;font-size:1px;">&nbsp;</td></tr>`;
+  return shell({ preheader: `${r.name} paid.`, body, footer: `ZIQ Academy · confirmation for you. Stripe also emails your own receipt.` });
+}
+
+// Student or parent: a kind nudge with the link and price.
+export function reminderEmail(r: { name: string; title: string; amount: string; link: string; date: string }) {
+  const first = r.name.split(/\s+/)[0] || r.name || "there";
+  const body =
+    pad(h1(`A quick reminder, ${esc(first)}`), 30) +
+    pad(p(`I hope your studies are going well. This is a friendly note in case the payment for your recent lesson${r.date ? ` (${esc(r.date)})` : ""} slipped through. It happens to everyone, and there’s no rush or worry.`), 14) +
+    pad(detailsPanel(esc(r.title || "Your lesson"), [["Amount due", esc(r.amount)], ["Lesson", esc(r.date)]]), 20) +
+    pad(button(esc(r.link), r.amount ? `Pay ${esc(r.amount)} now` : "Pay now"), 24) +
+    pad(`<p style="margin:0;font-family:${FONT};font-size:12px;line-height:18px;color:${MUTED};">Button not working? Copy this into your browser:<br><a href="${esc(r.link)}" style="color:${BLUE};word-break:break-all;">${esc(r.link)}</a></p>`, 10) +
+    pad(p(`If you’ve already paid, thank you, and please ignore this message. If anything is unclear or you’d like to sort it out another way, just reply to this email.`), 24) +
+    pad(p(`Thanks so much,<br>Ziad<br>ZIQ Academy`), 14) +
+    `<tr><td style="height:26px;line-height:26px;font-size:1px;">&nbsp;</td></tr>`;
+  return shell({
+    preheader: `A friendly reminder about your ZIQ Academy lesson payment${r.amount ? ` (${r.amount})` : ""}.`,
+    body,
+    footer: `ZIQ Academy · IB tutoring for Year 11 and 12, online across Australia<br>You got this email because ZIQ Academy sent you a payment link. <a href="${siteUrl()}/privacy" style="color:${BLUE};">Privacy policy</a>`,
+  });
+}

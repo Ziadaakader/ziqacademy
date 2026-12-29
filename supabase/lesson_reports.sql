@@ -16,3 +16,12 @@ alter table lesson_reports enable row level security;
 -- Added later: keep the exact email and who it went to, so you can open it from Recent reports. Safe to run twice.
 alter table lesson_reports add column if not exists email_html text;
 alter table lesson_reports add column if not exists sent_to text;
+
+-- Payment tracking: when they paid through the link, and reminders. Safe to run twice.
+alter table lesson_reports add column if not exists payment_title text;
+alter table lesson_reports add column if not exists payment_amount text;
+alter table lesson_reports add column if not exists paid_at timestamptz;
+alter table lesson_reports add column if not exists paid_amount text;
+alter table lesson_reports add column if not exists paid_by text;
+alter table lesson_reports add column if not exists reminded_at timestamptz;
+alter table lesson_reports add column if not exists remind_count int default 0;

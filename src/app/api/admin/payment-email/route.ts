@@ -54,10 +54,11 @@ export async function POST(req: Request) {
     if (err) return NextResponse.json({ error: err }, { status: 502 });
   }
   let saved = true;
-  if (isReport) {
+  if (isReport || link) {
     const { error } = await db().from("lesson_reports").insert({
       student_name: name || null, student_email: recipients[0], lesson_date: dateIso || null, minutes: minutes || null, rating,
-      summary, homework: homework || null, payment_link: link || null, email_html: html, sent_to: recipients.join(", "),
+      summary: summary || "(Payment link only)", homework: homework || null, payment_link: link || null, email_html: html, sent_to: recipients.join(", "),
+      payment_title: pay.title || null, payment_amount: pay.amount || null,
     });
     if (error) { saved = false; console.error("Report not saved:", error.message); }
   }

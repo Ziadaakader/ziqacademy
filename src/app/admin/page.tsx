@@ -4,6 +4,7 @@ import { isAdmin } from "@/lib/admin";
 import { dollars } from "@/lib/format";
 import DeleteRequest from "./DeleteRequest";
 import PaymentLinkTool from "./PaymentLinkTool";
+import ReportActions from "./ReportActions";
 
 export const dynamic = "force-dynamic";
 
@@ -59,9 +60,9 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
       .order("created_at", { ascending: false })
       .limit(50),
     db().from("free_requests").select("*").order("created_at", { ascending: false }).limit(100),
-    db().from("lesson_reports").select("id, student_name, student_email, lesson_date, minutes, rating, summary, homework, payment_link, email_html, sent_to, created_at").order("created_at", { ascending: false }).limit(15),
+    db().from("lesson_reports").select("*").order("created_at", { ascending: false }).limit(15),
   ]);
-  const reportRows = (reportsData ?? []) as unknown as { id: string; student_name: string | null; student_email: string; lesson_date: string | null; minutes: number | null; rating: number | null; summary: string; homework: string | null; payment_link: string | null; email_html: string | null; sent_to: string | null; created_at: string }[];
+  const reportRows = (reportsData ?? []) as unknown as { id: string; student_name: string | null; student_email: string; lesson_date: string | null; minutes: number | null; rating: number | null; summary: string; homework: string | null; payment_link: string | null; email_html: string | null; sent_to: string | null; created_at: string; payment_title?: string | null; payment_amount?: string | null; paid_at?: string | null; paid_amount?: string | null; paid_by?: string | null; reminded_at?: string | null; remind_count?: number | null }[];
   const freeRows = (freeReqs ?? []) as unknown as { id: string; name: string; email: string; phone: string; subject: string | null; year_level: string | null; who: string | null; message: string | null; status: string; created_at: string; booked_start?: string | null; no_time?: boolean | null }[];
 
   const dbError = tutorsError?.message || bookingsError?.message || null;
@@ -88,13 +89,26 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
                 <summary style={{ cursor: "pointer", display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", fontSize: 14 }}>
                   <span style={{ minWidth: 110 }}>{r.lesson_date ? new Date(r.lesson_date + "T12:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : new Date(r.created_at).toLocaleDateString("en-AU")}</span>
                   <span style={{ flex: "1 1 160px" }}><b>{r.student_name || r.student_email}</b> · {r.rating}/5</span>
+                  {r.payment_link && (r.paid_at
+                    ? <span style={{ color: "#15803d", fontWeight: 700 }}>Paid{r.paid_amount ? ` ${r.paid_amount}` : ""} · {new Date(r.paid_at).toLocaleDateString("en-AU", { timeZone: "Australia/Melbourne", day: "numeric", month: "short" })}</span>
+                    : <><span style={{ color: "#b45309", fontWeight: 700 }}>Not paid{r.payment_amount ? ` (${r.payment_amount})` : ""}</span><ReportActions id={r.id} name={r.student_name || ""} canRemind compact /></>)}
                   <span className="muted">View</span>
                 </summary>
                 <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 12, fontSize: 14, lineHeight: 1.6 }}>
                   <div className="muted">Sent to {r.sent_to || r.student_email} on {new Date(r.created_at).toLocaleString("en-AU", { timeZone: "Australia/Melbourne", dateStyle: "medium", timeStyle: "short" })}{r.minutes ? ` · ${r.minutes} min lesson` : ""}</div>
                   <div><b>Summary</b><div style={{ whiteSpace: "pre-wrap" }}>{r.summary}</div></div>
                   {r.homework && <div><b>Homework</b><div style={{ whiteSpace: "pre-wrap" }}>{r.homework}</div></div>}
-                  {r.payment_link && <div><b>Payment link</b><div style={{ wordBreak: "break-all" }}>{r.payment_link}</div></div>}
+                  {r.payment_link && (
+                    <div>
+                      <b>Payment</b>
+                      <div>{r.paid_at
+                        ? <span style={{ color: "#15803d" }}>Paid{r.paid_amount ? ` ${r.paid_amount}` : ""} on {new Date(r.paid_at).toLocaleString("en-AU", { timeZone: "Australia/Melbourne", dateStyle: "medium", timeStyle: "short" })}{r.paid_by ? ` (${r.paid_by})` : ""}</span>
+                        : <span style={{ color: "#b45309" }}>Not paid yet{r.payment_title ? ` · ${r.payment_title}` : ""}{r.payment_amount ? ` · ${r.payment_amount}` : ""}</span>}</div>
+                      {!r.paid_at && r.reminded_at && <div className="muted">Reminder sent {new Date(r.reminded_at).toLocaleDateString("en-AU", { timeZone: "Australia/Melbourne", day: "numeric", month: "short" })}{(r.remind_count ?? 0) > 1 ? ` (${r.remind_count} times)` : ""}</div>}
+                      <div style={{ wordBreak: "break-all" }} className="muted">{r.payment_link}</div>
+                      {!r.paid_at && <div style={{ marginTop: 8 }}><ReportActions id={r.id} name={r.student_name || ""} canRemind /></div>}
+                    </div>
+                  )}
                   {r.email_html && (
                     <details>
                       <summary style={{ cursor: "pointer" }}>See the email exactly as the student got it</summary>
