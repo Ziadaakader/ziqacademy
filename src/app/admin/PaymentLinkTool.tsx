@@ -33,7 +33,7 @@ export default function PaymentLinkTool() {
         setMsg({ ok: true, text: "Filled in from Stripe. Check the details, then preview or send." });
       } else if (action === "preview") setHtml(j.html);
       else {
-        setMsg({ ok: true, text: `Sent to ${[f.email, f.email2].filter(Boolean).join(" and ")}.${j.saved === false ? " The email went, but the copy was not saved. Run supabase/lesson_reports.sql in Supabase." : ""}` });
+        setMsg({ ok: true, text: `Sent to ${[f.email, f.email2].filter(Boolean).join(" and ")}.${j.ownerNote ? " " + j.ownerNote : j.owner ? ` A confirmation is on its way to ${j.owner}.` : ""}${j.saved === false ? " The copy was not saved: run supabase/lesson_reports.sql in Supabase." : ""}` });
         setF(blank()); setHtml("");
       }
     } catch { setMsg({ ok: false, text: "Could not reach the server." }); }

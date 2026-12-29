@@ -49,9 +49,10 @@ export async function POST(req: Request) {
   if (!recipients.length || recipients.some((e) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))) return NextResponse.json({ error: "Enter a valid email address for the student or parent." }, { status: 400 });
   const owner = process.env.NOTIFY_EMAIL || process.env.NEXT_PUBLIC_CONTACT_EMAIL;
   const subject = isReport ? `Lesson report: ${name || "your lesson"}${dateNice ? `, ${dateNice}` : ""}` : pay.title ? `Your payment link: ${pay.title}` : "Your ZIQ Academy payment link";
-  for (const to of recipients) {
+  for (const [i, to] of recipients.entries()) {
+    if (i > 0) await new Promise((r) => setTimeout(r, 700));
     const err = await sendEmail({ to, replyTo: owner || undefined, subject, html });
-    if (err) return NextResponse.json({ error: err }, { status: 502 });
+    if (err) return NextResponse.json({ error: `${i > 0 ? `Sent to ${recipients.slice(0, i).join(", ")}, but not to ${to}: ` : ""}${err}` }, { status: 502 });
   }
   let saved = true;
   if (isReport || link) {
@@ -63,6 +64,8 @@ export async function POST(req: Request) {
     if (error) { saved = false; console.error("Report not saved:", error.message); }
   }
   // A copy for you, so you know it went (this one is not sent to the student).
+  let ownerNote = "";
+  if (!owner) ownerNote = "No confirmation email for you: set NOTIFY_EMAIL in Vercel (your own email address) and redeploy.";
   if (owner) {
     const e2 = await sendEmail({
       to: owner,
@@ -71,7 +74,7 @@ export async function POST(req: Request) {
         ? reportSentEmail({ name, to: recipients, date: dateNice, minutes, rating, summary, homework, hasPayment: !!link })
         : reportSentEmail({ name, to: recipients, date: "Payment link only", minutes: 0, rating: 0, summary: pay.title ? `Payment link for ${pay.title} ${pay.amount}` : "Payment link", homework: "", hasPayment: true }),
     });
-    if (e2) console.error("Owner confirmation not sent:", e2);
+    if (e2) { console.error("Owner confirmation not sent:", e2); ownerNote = `The report went to the student, but your confirmation to ${owner} failed: ${e2}`; }
   }
-  return NextResponse.json({ ok: true, saved });
+  return NextResponse.json({ ok: true, saved, ownerNote, owner: owner || "" });
 }
