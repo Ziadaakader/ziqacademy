@@ -5,6 +5,7 @@ import { dollars } from "@/lib/format";
 import DeleteRequest from "./DeleteRequest";
 import PaymentLinkTool from "./PaymentLinkTool";
 import ReportActions from "./ReportActions";
+import EmailPreview from "./EmailPreview";
 import AdminShell, { type Tab } from "./AdminShell";
 import Backdrop from "@/components/Backdrop";
 
@@ -218,12 +219,7 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
                     {!r.paid_at && <div style={{ marginTop: 8 }}><ReportActions id={r.id} name={r.student_name || ""} canRemind /></div>}
                   </div>
                 )}
-                {r.email_html && (
-                  <details>
-                    <summary style={{ cursor: "pointer" }}>See the email exactly as the student got it</summary>
-                    <iframe title="Report email" srcDoc={r.email_html} sandbox="" style={{ width: "100%", height: 760, border: "1px solid var(--line)", borderRadius: 12, background: "#fff", marginTop: 8 }} />
-                  </details>
-                )}
+                {r.email_html && <EmailPreview html={r.email_html} />}
                 <form action="/api/admin/reports" method="post">
                   <input type="hidden" name="id" value={r.id} />
                   <button className="btn small danger" type="submit">Delete</button>
