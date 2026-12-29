@@ -45,7 +45,8 @@ export async function POST(req: Request) {
   if (action === "preview") return NextResponse.json({ ok: true, html });
   if (action !== "send") return NextResponse.json({ error: "Invalid request" }, { status: 400 });
 
-  const recipients = [str(b.email, 200), str(b.email2, 200)].map((e) => e.toLowerCase()).filter(Boolean);
+  // Either box can hold one address or several, separated by commas, semicolons or spaces.
+  const recipients = Array.from(new Set([str(b.email, 400), str(b.email2, 400)].join(" ").toLowerCase().split(/[\s,;]+/).filter(Boolean))).slice(0, 5);
   if (!recipients.length || recipients.some((e) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))) return NextResponse.json({ error: "Enter a valid email address for the student or parent." }, { status: 400 });
   const owner = process.env.NOTIFY_EMAIL || process.env.NEXT_PUBLIC_CONTACT_EMAIL;
   const subject = isReport ? `Lesson report: ${name || "your lesson"}${dateNice ? `, ${dateNice}` : ""}` : pay.title ? `Your payment link: ${pay.title}` : "Your ZIQ Academy payment link";

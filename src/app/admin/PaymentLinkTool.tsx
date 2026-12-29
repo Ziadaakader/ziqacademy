@@ -33,7 +33,7 @@ export default function PaymentLinkTool() {
         setMsg({ ok: true, text: "Filled in from Stripe. Check the details, then preview or send." });
       } else if (action === "preview") setHtml(j.html);
       else {
-        setMsg({ ok: true, text: `Sent to ${[f.email, f.email2].filter(Boolean).join(" and ")}.${j.ownerNote ? " " + j.ownerNote : j.owner ? ` A confirmation is on its way to ${j.owner}.` : ""}${j.saved === false ? " The copy was not saved: run supabase/lesson_reports.sql in Supabase." : ""}` });
+        setMsg({ ok: true, text: `Sent to ${[f.email, f.email2].join(" ").split(/[\s,;]+/).filter(Boolean).join(" and ")}.${j.ownerNote ? " " + j.ownerNote : j.owner ? ` A confirmation is on its way to ${j.owner}.` : ""}${j.saved === false ? " The copy was not saved: run supabase/lesson_reports.sql in Supabase." : ""}` });
         setF(blank()); setHtml("");
       }
     } catch { setMsg({ ok: false, text: "Could not reach the server." }); }
@@ -90,8 +90,8 @@ export default function PaymentLinkTool() {
 
       <hr style={{ border: 0, borderTop: "1px solid var(--line)", width: "100%" }} />
       <label htmlFor="pl-name">Student name<input id="pl-name" value={f.name} onChange={set("name")} /></label>
-      <label htmlFor="pl-email">Send to (student or parent)<input id="pl-email" type="email" value={f.email} onChange={set("email")} /></label>
-      <label htmlFor="pl-email2">Also send to (optional)<input id="pl-email2" type="email" value={f.email2} onChange={set("email2")} /></label>
+      <label htmlFor="pl-email">Send to (student or parent). Several addresses are fine, separated by commas<input id="pl-email" type="text" value={f.email} onChange={set("email")} /></label>
+      <label htmlFor="pl-email2">Also send to (optional)<input id="pl-email2" type="text" value={f.email2} onChange={set("email2")} /></label>
       {!f.summary && f.link && (
         <label htmlFor="pl-note">Personal note (for a payment-only email)<textarea id="pl-note" rows={2} value={f.note} onChange={set("note")} /></label>
       )}
