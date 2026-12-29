@@ -11,7 +11,6 @@ type F = {
 };
 const blank = (): F => ({ name: "", email: "", email2: "", rating: 0, summary: "", date: today(), minutes: "60", homework: "", link: "", title: "", amount: "", description: "", image: "", note: "" });
 
-const box: React.CSSProperties = { display: "flex", flexDirection: "column", gap: 12, padding: 20, border: "1px solid var(--line)", borderRadius: 14 };
 
 // One form for what you send after a lesson: the report (what we covered, homework, how it went) and, if you want,
 // the payment link in the same email, so a payment never goes out without the lesson notes.
@@ -41,66 +40,70 @@ export default function PaymentLinkTool() {
   }
 
   return (
-    <div style={box}>
-      <h3 style={{ fontSize: 22, margin: 0 }}>Tutoring with Ziad</h3>
+    <div className="glass" style={{ padding: 24, display: "flex", flexDirection: "column", gap: 18, minWidth: 0 }}>
+      <h3 style={{ fontSize: 26, margin: 0 }}>Tutoring with Ziad</h3>
 
-      <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-        <legend style={{ fontWeight: 700, marginBottom: 6 }}>How did the lesson go?</legend>
-        <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
+      <div className="group">
+        <h4>How did the lesson go?</h4>
+        <div className="rate" role="radiogroup" aria-label="How did the lesson go?">
           {RATINGS.map((l, i) => (
-            <label key={l} htmlFor={`rt${i + 1}`} style={{ display: "flex", gap: 8, alignItems: "center", flexDirection: "row" }}>
-              <input id={`rt${i + 1}`} type="radio" name="rating" checked={f.rating === i + 1} onChange={() => setF((p) => ({ ...p, rating: i + 1 }))} /> {i + 1} - {l}
+            <label key={l} htmlFor={`rt${i + 1}`}>
+              <input id={`rt${i + 1}`} type="radio" name="rating" checked={f.rating === i + 1} onChange={() => setF((p) => ({ ...p, rating: i + 1 }))} />
+              <b>{i + 1}</b><small>{l}</small>
             </label>
           ))}
         </div>
-      </fieldset>
-
-      <label htmlFor="lr-summary"><b>Summary</b>
-        <textarea id="lr-summary" rows={5} value={f.summary} onChange={set("summary")} placeholder="What we covered, what clicked, what to work on next." />
-      </label>
-      <div className="muted" style={{ fontSize: 13, marginTop: -6 }}>Shared with the student or parent.</div>
-
-      <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-        <label htmlFor="lr-date" style={{ flex: "1 1 180px" }}><b>Lesson date</b>
-          <input id="lr-date" type="date" value={f.date} onChange={set("date")} />
+        <label htmlFor="lr-summary">Summary <span className="hint">Shared with the student or parent.</span>
+          <textarea id="lr-summary" rows={5} value={f.summary} onChange={set("summary")} placeholder="What we covered, what clicked, what to work on next." />
         </label>
-        <label htmlFor="lr-min" style={{ flex: "1 1 180px" }}><b>Length</b>
-          <select id="lr-min" value={f.minutes} onChange={set("minutes")}>
-            {[30, 45, 60, 75, 90, 120].map((m) => <option key={m} value={m}>{m} minutes</option>)}
-          </select>
+        <div className="cols">
+          <label htmlFor="lr-date">Lesson date
+            <input id="lr-date" type="date" value={f.date} onChange={set("date")} />
+          </label>
+          <label htmlFor="lr-min">Length
+            <select id="lr-min" value={f.minutes} onChange={set("minutes")}>
+              {[30, 45, 60, 75, 90, 120].map((m) => <option key={m} value={m}>{m} minutes</option>)}
+            </select>
+          </label>
+        </div>
+        <label htmlFor="lr-hw">Homework <span className="hint">Optional.</span>
+          <textarea id="lr-hw" rows={3} value={f.homework} onChange={set("homework")} placeholder="Anything you've asked them to do before the next lesson." />
         </label>
       </div>
 
-      <label htmlFor="lr-hw"><b>Homework</b>
-        <textarea id="lr-hw" rows={3} value={f.homework} onChange={set("homework")} placeholder="Optional. Anything you've asked them to do before the next lesson." />
-      </label>
+      <div className="group">
+        <h4>Payment link <small>Optional. Adds a Pay button to the same email.</small></h4>
+        <label htmlFor="pl-link">Stripe payment link
+          <input id="pl-link" placeholder="https://buy.stripe.com/..." value={f.link} onChange={set("link")} />
+        </label>
+        <div><button type="button" className="btn small quiet" disabled={!!busy || !f.link} onClick={() => call("lookup")}>{busy === "lookup" ? "Looking up..." : "Fill in from Stripe"}</button></div>
+        {f.link && (
+          <div className="cols">
+            <label htmlFor="pl-title">Product or session<input id="pl-title" value={f.title} onChange={set("title")} placeholder="IB Maths, 60 minutes" /></label>
+            <label htmlFor="pl-amount">Price on the button<input id="pl-amount" value={f.amount} onChange={set("amount")} placeholder="$90.00" /></label>
+          </div>
+        )}
+      </div>
 
-      <hr style={{ border: 0, borderTop: "1px solid var(--line)", width: "100%" }} />
-      <b>Payment link (optional)</b>
-      <label htmlFor="pl-link">Stripe payment link
-        <input id="pl-link" placeholder="https://buy.stripe.com/..." value={f.link} onChange={set("link")} />
-      </label>
-      <div><button type="button" className="btn small" disabled={!!busy || !f.link} onClick={() => call("lookup")}>{busy === "lookup" ? "Looking up..." : "Fill in from Stripe"}</button></div>
-      {f.link && (
-        <>
-          <label htmlFor="pl-title">Product or session name<input id="pl-title" value={f.title} onChange={set("title")} placeholder="IB Maths, 60 minutes" /></label>
-          <label htmlFor="pl-amount">Price shown on the button<input id="pl-amount" value={f.amount} onChange={set("amount")} placeholder="$90.00" /></label>
-        </>
-      )}
+      <div className="group">
+        <h4>Who gets it</h4>
+        <label htmlFor="pl-name">Student name<input id="pl-name" value={f.name} onChange={set("name")} /></label>
+        <label htmlFor="pl-email">Send to <span className="hint">Student or parent. Several addresses are fine, separated by commas.</span>
+          <input id="pl-email" type="text" inputMode="email" value={f.email} onChange={set("email")} />
+        </label>
+        <label htmlFor="pl-email2">Also send to <span className="hint">Optional.</span>
+          <input id="pl-email2" type="text" inputMode="email" value={f.email2} onChange={set("email2")} />
+        </label>
+        {!f.summary && f.link && (
+          <label htmlFor="pl-note">Personal note <span className="hint">For a payment-only email.</span><textarea id="pl-note" rows={2} value={f.note} onChange={set("note")} /></label>
+        )}
+      </div>
 
-      <hr style={{ border: 0, borderTop: "1px solid var(--line)", width: "100%" }} />
-      <label htmlFor="pl-name">Student name<input id="pl-name" value={f.name} onChange={set("name")} /></label>
-      <label htmlFor="pl-email">Send to (student or parent). Several addresses are fine, separated by commas<input id="pl-email" type="text" value={f.email} onChange={set("email")} /></label>
-      <label htmlFor="pl-email2">Also send to (optional)<input id="pl-email2" type="text" value={f.email2} onChange={set("email2")} /></label>
-      {!f.summary && f.link && (
-        <label htmlFor="pl-note">Personal note (for a payment-only email)<textarea id="pl-note" rows={2} value={f.note} onChange={set("note")} /></label>
-      )}
-
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        <button type="button" className="btn small" disabled={!!busy} onClick={() => call("preview")}>{busy === "preview" ? "Loading..." : "Preview"}</button>
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        <button type="button" className="btn quiet" disabled={!!busy} onClick={() => call("preview")}>{busy === "preview" ? "Loading..." : "Preview"}</button>
         <button type="button" className="btn" disabled={!!busy || !f.email} onClick={() => call("send")}>{busy === "send" ? "Sending..." : "Send report"}</button>
       </div>
-      {msg && <div role="status" style={{ fontSize: 14, color: msg.ok ? "#15803d" : "#d33" }}>{msg.text}</div>}
+      {msg && <div role="status" style={{ fontSize: 14, color: msg.ok ? "var(--green)" : "var(--red)" }}>{msg.text}</div>}
       {html && <iframe title="Email preview" srcDoc={html} sandbox="" style={{ width: "100%", height: 820, border: "1px solid var(--line)", borderRadius: 12, background: "#fff" }} />}
     </div>
   );

@@ -1,4 +1,5 @@
 import { fmtNum } from "@/lib/cms";
+import Backdrop from "@/components/Backdrop";
 import { notFound } from "next/navigation";
 import { db, PUBLIC_TUTOR_COLUMNS, Tutor } from "@/lib/supabase";
 import { dollars, initials } from "@/lib/format";
@@ -19,8 +20,10 @@ export default async function TutorPage({ params }: { params: { slug: string } }
   const t = data as Tutor;
 
   return (
+    <div className="ui">
+    <Backdrop />
     <main
-      className="wrap"
+      className="wrap page-in"
       style={{ paddingBlock: 48, display: "flex", flexWrap: "wrap", gap: 40, alignItems: "flex-start" }}
     >
       <div style={{ flex: "1 1 420px", minWidth: 0, display: "flex", flexDirection: "column", gap: 20 }}>
@@ -51,11 +54,12 @@ export default async function TutorPage({ params }: { params: { slug: string } }
         </p>
       </div>
 
-      <div className="card" style={{ flex: "0 1 380px", width: "100%" }}>
+      <div className="card glassy" style={{ flex: "0 1 380px", width: "100%" }}>
         <h2 style={{ fontSize: 26 }}>Book a lesson</h2>
         <div className="muted" style={{ fontSize: 15 }}>{dollars(t.rate_cents_per_hour)} per hour</div>
         <BookForm tutorId={t.id} rateCentsPerHour={t.rate_cents_per_hour} />
       </div>
     </main>
+    </div>
   );
 }

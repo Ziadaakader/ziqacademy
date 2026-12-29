@@ -1,5 +1,6 @@
 import { fmtNum } from "@/lib/cms";
 import Link from "next/link";
+import Backdrop from "@/components/Backdrop";
 import { db, PUBLIC_TUTOR_COLUMNS, Tutor } from "@/lib/supabase";
 import { dollars, initials, priceFor } from "@/lib/format";
 
@@ -16,7 +17,9 @@ export default async function Tutors() {
   const tutors = (data ?? []) as Tutor[];
 
   return (
-    <main className="wrap" style={{ paddingBlock: 48, display: "flex", flexDirection: "column", gap: 32 }}>
+    <div className="ui">
+    <Backdrop />
+    <main className="wrap page-in" style={{ paddingBlock: 48, display: "flex", flexDirection: "column", gap: 32 }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 680 }}>
         <h1 style={{ fontSize: 44 }}>IB tutors for Year 11 and 12</h1>
         <p className="muted" style={{ margin: 0 }}>
@@ -59,5 +62,6 @@ export default async function Tutors() {
         ))}
       </div>
     </main>
+    </div>
   );
 }

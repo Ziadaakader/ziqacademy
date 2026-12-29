@@ -1,6 +1,7 @@
 import "./globals.css";
 import "./nav.css";
 import "./cms.css";
+import "./app.css";
 import type { Metadata } from "next";
 import SmoothScroll from "@/components/SmoothScroll";
 import Welcome from "@/components/Welcome";

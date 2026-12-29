@@ -42,8 +42,9 @@ export default function FreeForm({ subjects, calLink = "" }: { subjects: string[
   const embed = state === "done" ? calUrl(calLink, picked) : "";
   if (state === "done" && embed) {
     return (
-      <div role="status" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <h2 style={{ fontSize: 28 }}>Step 2: pick a time</h2>
+      <div role="status" className="page-in" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <div className="steps" aria-label="Progress"><span className=""><i>✓</i>Your details</span><hr /><span className="on"><i>2</i>Pick a time</span></div>
+        <h2 style={{ fontSize: 28 }}>Pick a time</h2>
         <p style={{ margin: 0, lineHeight: 1.6 }}>
           Thanks {picked.name.split(/\s+/)[0]}, your details are saved. Choose a time that suits you and it goes straight into your tutor&apos;s calendar.
         </p>
@@ -83,7 +84,8 @@ export default function FreeForm({ subjects, calLink = "" }: { subjects: string[
   }
 
   return (
-    <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+    <form onSubmit={submit} className="form card glassy" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      {calLink && <div className="steps" aria-label="Progress"><span className="on"><i>1</i>Your details</span><hr /><span className=""><i>2</i>Pick a time</span></div>}
       <label htmlFor="who">
         I am a
         <select id="who" name="who" defaultValue="Student">
