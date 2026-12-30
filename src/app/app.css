@@ -30,22 +30,22 @@
 @keyframes page-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 /* ===== admin shell ===== */
-.ad { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 28px; align-items: start; padding-block: 28px 80px; }
-.ad-side { position: sticky; top: calc(var(--nav-h, 76px) + 16px); padding: 16px; display: flex; flex-direction: column; gap: 4px; }
-.ad-side h1 { font-size: 22px; padding: 6px 10px 12px; }
-.ad-tab { position: relative; display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 12px; border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; text-align: left; transition: background-color .2s var(--ease), color .2s var(--ease); }
-.ad-tab:hover { background: rgba(147, 168, 255, 0.09); color: var(--fg); }
-.ad-tab[aria-selected="true"] { background: rgba(74, 102, 255, 0.2); color: #fff; box-shadow: inset 0 0 0 1px rgba(120, 145, 255, 0.35); }
-.ad-tab svg { width: 20px; height: 20px; flex: none; }
-.ad-tab .count { margin-left: auto; min-width: 24px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; text-align: center; background: var(--yellow); color: #14213d; }
-.ad-tab .count.calm { background: rgba(147, 168, 255, 0.18); color: var(--chip-fg); }
-.ad-side .btn { margin-top: 10px; text-align: center; }
-.ad-main { min-width: 0; display: flex; flex-direction: column; gap: 22px; }
-.ad-panel[hidden] { display: none; }
-.ad-panel { animation: page-in .5s var(--ease-ios, cubic-bezier(0.32, 0.72, 0, 1)) both; display: flex; flex-direction: column; gap: 22px; }
-.ad-head { display: flex; flex-direction: column; gap: 6px; }
-.ad-head h2 { font-size: 34px; }
-.ad-head p { margin: 0; color: var(--muted); max-width: 70ch; }
+.cp { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 28px; align-items: start; padding-block: 28px 80px; }
+.cp-side { position: sticky; top: calc(var(--nav-h, 76px) + 16px); padding: 16px; display: flex; flex-direction: column; gap: 4px; }
+.cp-side h1 { font-size: 22px; padding: 6px 10px 12px; }
+.cp-tab { position: relative; display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 12px; border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 600; font-size: 15px; cursor: pointer; text-align: left; transition: background-color .2s var(--ease), color .2s var(--ease); }
+.cp-tab:hover { background: rgba(147, 168, 255, 0.09); color: var(--fg); }
+.cp-tab[aria-selected="true"] { background: rgba(74, 102, 255, 0.2); color: #fff; box-shadow: inset 0 0 0 1px rgba(120, 145, 255, 0.35); }
+.cp-tab svg { width: 20px; height: 20px; flex: none; }
+.cp-tab .count { margin-left: auto; min-width: 24px; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; text-align: center; background: var(--yellow); color: #14213d; }
+.cp-tab .count.calm { background: rgba(147, 168, 255, 0.18); color: var(--chip-fg); }
+.cp-side .btn { margin-top: 10px; text-align: center; }
+.cp-main { min-width: 0; display: flex; flex-direction: column; gap: 22px; }
+.cp-panel[hidden] { display: none; }
+.cp-panel { animation: page-in .5s var(--ease-ios, cubic-bezier(0.32, 0.72, 0, 1)) both; display: flex; flex-direction: column; gap: 22px; }
+.cp-head { display: flex; flex-direction: column; gap: 6px; }
+.cp-head h2 { font-size: 34px; }
+.cp-head p { margin: 0; color: var(--muted); max-width: 70ch; }
 
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 @media (max-width: 960px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
@@ -98,19 +98,25 @@
 .steps hr { flex: 1; border: 0; height: 1px; background: rgba(147, 168, 255, 0.25); max-width: 60px; margin: 0; }
 
 @media (max-width: 960px) {
-  .ad { grid-template-columns: 1fr; gap: 16px; padding-block: 16px 60px; }
-  .ad-side { position: static; flex-direction: row; overflow-x: auto; padding: 8px; gap: 6px; scrollbar-width: none; }
-  .ad-side::-webkit-scrollbar { display: none; }
-  .ad-side h1, .ad-side .btn { display: none; }
-  .ad-tab { flex: none; padding: 10px 14px; }
-  .ad-tab .label { white-space: nowrap; }
+  .cp { grid-template-columns: 1fr; gap: 16px; padding-block: 16px 60px; }
+  .cp-side { position: static; flex-direction: row; overflow-x: auto; padding: 8px; gap: 6px; scrollbar-width: none; }
+  .cp-side::-webkit-scrollbar { display: none; }
+  .cp-side h1, .cp-side .btn { display: none; }
+  .cp-tab { flex: none; padding: 10px 14px; }
+  .cp-tab .label { white-space: nowrap; }
   .two { grid-template-columns: 1fr; }
   .rowcard .acts { flex-direction: row; flex-wrap: wrap; }
-  .ad-head h2 { font-size: 28px; }
+  .cp-head h2 { font-size: 28px; }
 }
 @media (max-width: 560px) {
   .cols { grid-template-columns: 1fr; }
   .rate label small { display: none; }
   .form.card, .card.glassy { padding: 20px; }
 }
-@media (prefers-reduced-motion: reduce) { .page-in, .ad-panel { animation: none; } .stat, .btn { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .page-in, .cp-panel { animation: none; } .stat, .btn { transition: none; } }
+
+/* report rows: the reminder button sits beside the row, not inside the clickable summary */
+.rep { position: relative; }
+.rep-sum.has-act { padding-right: 150px; }
+.rep-act { position: absolute; right: 16px; top: 13px; }
+@media (max-width: 560px) { .rep-sum.has-act { padding-right: 0; } .rep-act { position: static; padding: 0 18px 14px; } }

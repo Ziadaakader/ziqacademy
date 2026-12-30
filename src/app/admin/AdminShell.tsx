@@ -36,11 +36,11 @@ export default function AdminShell({ tabs, builderHref }: { tabs: Tab[]; builder
   }, []);
 
   return (
-    <div className="ad wrap">
-      <nav className="ad-side glass" aria-label="Admin sections" role="tablist">
+    <div className="cp wrap">
+      <nav className="cp-side glass" aria-label="Admin sections" role="tablist">
         <h1>Admin</h1>
         {tabs.map((t) => (
-          <button key={t.id} role="tab" id={"tab-" + t.id} aria-selected={active === t.id} aria-controls={"panel-" + t.id} className="ad-tab" onClick={() => go(t.id)}>
+          <button key={t.id} role="tab" id={"tab-" + t.id} aria-selected={active === t.id} aria-controls={"panel-" + t.id} className="cp-tab" onClick={() => go(t.id)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[t.icon] || ICONS.home} /></svg>
             <span className="label">{t.label}</span>
             {t.count ? <span className={"count" + (t.calm ? " calm" : "")}>{t.count}</span> : null}
@@ -48,9 +48,9 @@ export default function AdminShell({ tabs, builderHref }: { tabs: Tab[]; builder
         ))}
         <a className="btn small" href={builderHref}>Open the builder</a>
       </nav>
-      <div className="ad-main">
+      <div className="cp-main">
         {tabs.map((t) => (
-          <section key={t.id} role="tabpanel" id={"panel-" + t.id} aria-labelledby={"tab-" + t.id} className="ad-panel" hidden={active !== t.id}>
+          <section key={t.id} role="tabpanel" id={"panel-" + t.id} aria-labelledby={"tab-" + t.id} className="cp-panel" hidden={active !== t.id}>
             {t.node}
           </section>
         ))}

@@ -91,7 +91,7 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
 
   const overview = (
     <>
-      <div className="ad-head">
+      <div className="cp-head">
         <h2>{hello}, Ziad</h2>
         <p>Here is what needs you today.</p>
       </div>
@@ -140,7 +140,7 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
 
   const free = (
     <>
-      <div className="ad-head">
+      <div className="cp-head">
         <h2>Free session requests</h2>
         <p>Everyone who asked for a free session. When they pick a time in the calendar it shows here.</p>
       </div>
@@ -184,7 +184,7 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
 
   const reports = (
     <>
-      <div className="ad-head">
+      <div className="cp-head">
         <h2>Lesson reports</h2>
         <p>Send after a lesson: how it went, what you covered and the homework. Add a Stripe payment link and the same email carries the Pay button, so a payment never goes out without the lesson notes.</p>
       </div>
@@ -194,15 +194,16 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
           <h3 className="sect-title">Sent reports</h3>
           {reportRows.length === 0 && <div className="glass empty">Reports you send will be listed here.</div>}
           {reportRows.map((r) => (
-            <details key={r.id} className="glass" style={{ padding: "14px 18px" }}>
-              <summary style={{ cursor: "pointer", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: 14 }}>
+            <div key={r.id} className="glass rep">
+            <details style={{ padding: "14px 18px" }}>
+              <summary className={"rep-sum" + (r.payment_link && !r.paid_at ? " has-act" : "")} style={{ cursor: "pointer", display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", fontSize: 14 }}>
                 <span style={{ flex: "1 1 150px", minWidth: 0 }}>
                   <b style={{ fontSize: 16 }}>{r.student_name || r.student_email}</b>
                   <div className="muted" style={{ fontSize: 13 }}>{r.lesson_date ? new Date(r.lesson_date + "T12:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : day(r.created_at)}{r.rating ? ` · ${r.rating}/5` : ""}</div>
                 </span>
                 {r.payment_link && (r.paid_at
                   ? <span className="badge ok">Paid{r.paid_amount ? ` ${r.paid_amount}` : ""} · {day(r.paid_at)}</span>
-                  : <><span className="badge warn">Not paid{r.payment_amount ? ` ${r.payment_amount}` : ""}</span><ReportActions id={r.id} name={r.student_name || ""} canRemind compact /></>)}
+                  : <span className="badge warn">Not paid{r.payment_amount ? ` ${r.payment_amount}` : ""}</span>)}
               </summary>
               <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 14, fontSize: 14, lineHeight: 1.6 }}>
                 <div className="muted">Sent to {r.sent_to || r.student_email} on {when(r.created_at)}{r.minutes ? ` · ${r.minutes} min lesson` : ""}</div>
@@ -226,6 +227,8 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
                 </form>
               </div>
             </details>
+            {r.payment_link && !r.paid_at && <div className="rep-act"><ReportActions id={r.id} name={r.student_name || ""} canRemind compact /></div>}
+            </div>
           ))}
         </div>
       </div>
@@ -234,7 +237,7 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
 
   const tutorsTab = (
     <>
-      <div className="ad-head">
+      <div className="cp-head">
         <h2>Tutors and WWCC checks</h2>
         <p>
           Check each tutor on the{" "}
@@ -287,7 +290,7 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
 
   const bookingsTab = (
     <>
-      <div className="ad-head">
+      <div className="cp-head">
         <h2>Bookings</h2>
         <p>Sessions paid for through the tutor pages.</p>
       </div>
