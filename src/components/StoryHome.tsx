@@ -1,5 +1,6 @@
 "use client";
 
+import Rich from "@/components/Rich";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { fmtNum, hexToRgb, SCENE_ANCHOR, type SiteContent } from "@/lib/cms";
@@ -27,7 +28,8 @@ const rnd = (n: number) => {
 const STEP_LABELS = ["f(x)", "f′(x)", "f′(x) = 0", "x = ±√2", "turning points"];
 
 function Words({ text, base = 0 }: { text: string; base?: number }) {
-  const toks = text.split(" ");
+  // keep {type|several words} together as one token
+  const toks = text.match(/\{\w+\|[^{}]*\}\S*|\S+/g) ?? [];
   return (
     <>
       {toks.map((w, k) => {
@@ -634,13 +636,13 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
         </div>
 
         <div className="prices-scene" ref={prices}>
-          <h2 data-f="pricingIntro">{c.pricingIntro}</h2>
+          <h2 data-f="pricingIntro"><Rich text={c.pricingIntro} /></h2>
           <div className="pr-row">
             {c.prices.slice(0, 4).map((p, k) => (
               <div className={"pr" + (k === 0 ? " hot" : "")} key={k}>
                 <span className="pr-n" ref={(n) => { priceNums.current[k] = n; }}>{p.price}</span>
-                <b data-f={`prices.${k}.name`}>{p.name}</b>
-                <small data-f={`prices.${k}.sub`}>{p.sub}</small>
+                <b data-f={`prices.${k}.name`}><Rich text={p.name} /></b>
+                <small data-f={`prices.${k}.sub`}><Rich text={p.sub} /></small>
               </div>
             ))}
           </div>

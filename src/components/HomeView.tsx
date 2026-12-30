@@ -1,5 +1,6 @@
 "use client";
 
+import Rich from "@/components/Rich";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { normalize, fmtNum, type SiteContent } from "@/lib/cms";
@@ -134,14 +135,14 @@ export default function HomeView({ initial, email, phone, preview }: { initial: 
           <div className="wrap section">
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               <h2 className="rv">Simple pricing</h2>
-              <p className="lead rv" style={d(1)}>{c.pricingIntro}</p>
+              <p className="lead rv" style={d(1)}><Rich text={c.pricingIntro} /></p>
             </div>
             <div className="prices">
               {c.prices.map((p, i) => (
                 <div className={"price glow rv" + (i === 0 ? " hot" : "")} key={i} style={d(i)}>
-                  <h3 style={{ fontSize: 20 }}>{p.name}</h3>
+                  <h3 style={{ fontSize: 20 }}><Rich text={p.name} /></h3>
                   <div className="big">{p.price}</div>
-                  <div className="sub">{p.sub}</div>
+                  <div className="sub"><Rich text={p.sub} /></div>
                 </div>
               ))}
             </div>

@@ -353,3 +353,6 @@ html[data-welcome] .s0 > * { animation-delay: calc(var(--n, 0) * 110ms + 1.7s); 
   .fx .rv { filter: none; }
 }
 @media (max-width: 900px) { .hero-time { display: none; } }
+
+/* {line|some words} in the editor, anywhere outside the animated steps */
+.rich-line { background: linear-gradient(var(--yellow), var(--yellow)) no-repeat 0 100% / 100% 3px; padding-bottom: 0.06em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }

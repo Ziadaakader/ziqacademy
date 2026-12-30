@@ -60,7 +60,7 @@ export function StoryPanel({ go, openGroups, setOpenGroups }: { go: Scene; openG
           render={(i) => (<><TextF label="Title" path={`steps.${i}.title`} /><AreaF label="Text" path={`steps.${i}.text`} rows={3} /></>)} />
       </Group>
       <Group title="Pricing" open={O("prices")} onToggle={T("prices")} right={scene(7, "Show")}>
-        <AreaF label="Line above the prices" path="pricingIntro" rows={2} />
+        <AreaF label="Line above the prices" path="pricingIntro" rows={2} hint="Wrap a few words like {line|per lesson} to underline them" />
         <ListF label="Prices (up to 4)" path="prices" max={4} make={() => ({ name: "New plan", price: "$0", sub: "per hour" })} titleOf={(i) => doc.prices[i]?.name}
           render={(i) => (<><TextF label="Name" path={`prices.${i}.name`} /><TextF label="Price" path={`prices.${i}.price`} hint="Numbers count up as it appears" /><TextF label="Small print" path={`prices.${i}.sub`} /></>)} />
       </Group>
