@@ -70,7 +70,14 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
     db().from("lesson_reports").select("*").order("created_at", { ascending: false }).limit(40),
   ]);
   const reportRows = (reportsData ?? []) as unknown as { id: string; student_name: string | null; student_email: string; lesson_date: string | null; minutes: number | null; rating: number | null; summary: string; homework: string | null; payment_link: string | null; email_html: string | null; sent_to: string | null; created_at: string; payment_title?: string | null; payment_amount?: string | null; paid_at?: string | null; paid_amount?: string | null; paid_by?: string | null; reminded_at?: string | null; remind_count?: number | null }[];
-  const freeRows = (freeReqs ?? []) as unknown as { id: string; name: string; email: string; phone: string; subject: string | null; year_level: string | null; who: string | null; message: string | null; status: string; created_at: string; booked_start?: string | null; no_time?: boolean | null }[];
+  const allFree = (freeReqs ?? []) as unknown as { id: string; name: string; email: string; phone: string; subject: string | null; year_level: string | null; who: string | null; message: string | null; status: string; created_at: string; booked_start?: string | null; no_time?: boolean | null }[];
+  // With Cal.com on, a request only counts once they pick a time (or say none suit them). Step 1 alone is kept out of
+  // the list because it sends you no email.
+  const calOn = !!process.env.NEXT_PUBLIC_CALCOM_LINK;
+  const isDone = (r: (typeof allFree)[number]) => !calOn || !!r.booked_start || !!r.no_time;
+  const freeRows = allFree.filter(isDone);
+  const unfinishedRows = allFree.filter((r) => !isDone(r));
+  const unfinished = unfinishedRows.length;
 
   const dbError = tutorsError?.message || bookingsError?.message || null;
   const tutorRows = (tutors ?? []) as unknown as TutorRow[];
@@ -142,7 +149,7 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
     <>
       <div className="cp-head">
         <h2>Free session requests</h2>
-        <p>Everyone who asked for a free session. When they pick a time in the calendar it shows here.</p>
+        <p>Everyone who booked a time in the calendar, or said none of the times suit them.</p>
       </div>
       <div className="list">
         {freeRows.map((r) => (
@@ -177,7 +184,20 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
             </div>
           </div>
         ))}
-        {freeRows.length === 0 && <div className="glass empty">No requests yet. They will appear here the moment someone fills in the free session form.</div>}
+        {freeRows.length === 0 && <div className="glass empty">No requests yet. They appear here once someone books a time on the calendar or says none of the times suit them.</div>}
+        {unfinished > 0 && (
+          <details className="glass" style={{ padding: "12px 18px" }}>
+            <summary style={{ cursor: "pointer", fontSize: 14 }}>{unfinished} {unfinished === 1 ? "person" : "people"} did step 1 but never picked a time <span className="muted">(no email sent)</span></summary>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 12 }}>
+              {unfinishedRows.map((r) => (
+                <div key={r.id} style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", fontSize: 14 }}>
+                  <span style={{ flex: "1 1 220px", minWidth: 0 }}><b>{r.name}</b> <span className="muted">· {r.email} · {r.phone} · {when(r.created_at)}</span></span>
+                  <DeleteRequest id={r.id} name={r.name} />
+                </div>
+              ))}
+            </div>
+          </details>
+        )}
       </div>
     </>
   );
