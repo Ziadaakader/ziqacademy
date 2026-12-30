@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 
 // Accepts "name/event" or a full cal.com link and returns the embed address, or "" when Cal.com is not set up.
@@ -16,6 +16,17 @@ export default function FreeForm({ subjects, calLink = "" }: { subjects: string[
   const [picked, setPicked] = useState({ name: "", email: "", notes: "" });
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [error, setError] = useState("");
+
+  // If they leave after step 1 without picking a time, tell the site so you can email them a reminder.
+  const waiting = state === "done" && !!calLink && noTime === "idle";
+  useEffect(() => {
+    if (!waiting || !picked.email) return;
+    const leave = () => {
+      try { navigator.sendBeacon("/api/free-session/unfinished", new Blob([JSON.stringify({ email: picked.email })], { type: "application/json" })); } catch {}
+    };
+    window.addEventListener("pagehide", leave);
+    return () => window.removeEventListener("pagehide", leave);
+  }, [waiting, picked.email]);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

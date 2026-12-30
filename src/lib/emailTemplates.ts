@@ -267,3 +267,46 @@ export function reminderEmail(r: { name: string; title: string; amount: string; 
     footer: `ZIQ Academy · IB tutoring for Year 11 and 12, online across Australia<br>You got this email because ZIQ Academy sent you a payment link. <a href="${siteUrl()}/privacy" style="color:${BLUE};">Privacy policy</a>`,
   });
 }
+
+
+// You: someone finished step 1 of the free session form but left before picking a time. Has a "send reminder" button.
+export function unfinishedAlertEmail(r: FreeRequest & { remindUrl: string }) {
+  const tel = r.phone.replace(/[^\d+]/g, "");
+  const body =
+    pad(h1("They left before picking a time"), 30) +
+    pad(p(`<b>${esc(r.name)}</b> (${esc(r.who || "student")}) filled in the free session form but closed the page before choosing a time in the calendar. You can send them a friendly reminder with one click. It has the same calendar for them to book.`), 14) +
+    pad(detailsPanel("Their details", [
+      ["Name", esc(r.name)],
+      ["Phone", `<a href="tel:${esc(tel)}" style="color:${BLUE};text-decoration:none;">${esc(r.phone)}</a>`],
+      ["Email", `<a href="mailto:${esc(r.email)}" style="color:${BLUE};text-decoration:none;">${esc(r.email)}</a>`],
+      ["Who", esc(r.who)],
+      ["Subject", esc(r.subject)],
+      ["Year level", esc(r.year)],
+    ]), 22) +
+    pad(`<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:10px;">${button(esc(r.remindUrl), "Send them a reminder")}</td><td>${button(`${siteUrl()}/admin`, "Open admin", NAVY)}</td></tr></table>`, 26) +
+    pad(p(`The button opens a page that asks you to confirm before anything is sent. If they book later, you will get the usual booking email.`), 18) +
+    `<tr><td style="height:26px;line-height:26px;font-size:1px;">&nbsp;</td></tr>`;
+  return shell({
+    preheader: `${r.name} did step 1 but has not picked a time. Send a reminder in one click.`,
+    body,
+    footer: `Sent by your ZIQ Academy website. Replying to this email goes to ${esc(r.name)}.`,
+  });
+}
+
+// Student or parent: a kind nudge with a link to the same calendar.
+export function unfinishedReminderEmail(r: { name: string; pickUrl: string }) {
+  const first = r.name.split(/\s+/)[0] || r.name || "there";
+  const body =
+    pad(h1(`Hi ${esc(first)}, you’re one step away.`), 30) +
+    pad(p(`Thanks for asking for a free session with ZIQ Academy. It looks like you haven’t picked a time yet. Your details are saved, so all that’s left is choosing a time that suits you.`), 14) +
+    pad(button(esc(r.pickUrl), "Pick a time"), 22) +
+    pad(`<p style="margin:0;font-family:${FONT};font-size:12px;line-height:18px;color:${MUTED};">Button not working? Copy this into your browser:<br><a href="${esc(r.pickUrl)}" style="color:${BLUE};word-break:break-all;">${esc(r.pickUrl)}</a></p>`, 12) +
+    pad(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${LINE};border-radius:12px;background:${PANEL};"><tr><td style="padding:14px 18px;font-family:${FONT};font-size:14px;line-height:22px;color:#212a44;"><b>The session:</b> 30 minutes, one-on-one, free, with no payment details and no commitment. Student and parent are both welcome to join.</td></tr></table>`, 22) +
+    pad(p(`If none of the times suit you, open the link and press “None of these times suit me”, or just reply to this email and we’ll find a time together.`), 22) +
+    `<tr><td style="height:26px;line-height:26px;font-size:1px;">&nbsp;</td></tr>`;
+  return shell({
+    preheader: "You haven’t picked a time yet. It takes a minute.",
+    body,
+    footer: `ZIQ Academy · IB tutoring for Year 11 and 12, online across Australia<br>You got this email because someone asked for a free session using this address. If that wasn’t you, you can ignore it. <a href="${siteUrl()}/privacy" style="color:${BLUE};">Privacy policy</a>`,
+  });
+}

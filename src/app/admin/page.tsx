@@ -3,6 +3,8 @@ import { db } from "@/lib/supabase";
 import { isAdmin } from "@/lib/admin";
 import { dollars } from "@/lib/format";
 import DeleteRequest from "./DeleteRequest";
+import DeleteBooking from "./DeleteBooking";
+import { stripeReceived, toCents } from "@/lib/earnings";
 import PaymentLinkTool from "./PaymentLinkTool";
 import ReportActions from "./ReportActions";
 import EmailPreview from "./EmailPreview";
@@ -56,7 +58,7 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
     );
   }
 
-  const [{ data: tutors, error: tutorsError }, { data: bookings, error: bookingsError }, { data: freeReqs }, { data: reportsData }] = await Promise.all([
+  const [{ data: tutors, error: tutorsError }, { data: bookings, error: bookingsError }, { data: freeReqs }, { data: reportsData }, stripeTotal] = await Promise.all([
     db()
       .from("tutors")
       .select("id, name, wwcc_status, visible, school, ib_score, subjects, bio, rate_cents_per_hour, tutor_private(email, wwcc_number, wwcc_expiry)")
@@ -68,9 +70,10 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
       .limit(50),
     db().from("free_requests").select("*").order("created_at", { ascending: false }).limit(100),
     db().from("lesson_reports").select("*").order("created_at", { ascending: false }).limit(40),
+    stripeReceived(),
   ]);
   const reportRows = (reportsData ?? []) as unknown as { id: string; student_name: string | null; student_email: string; lesson_date: string | null; minutes: number | null; rating: number | null; summary: string; homework: string | null; payment_link: string | null; email_html: string | null; sent_to: string | null; created_at: string; payment_title?: string | null; payment_amount?: string | null; paid_at?: string | null; paid_amount?: string | null; paid_by?: string | null; reminded_at?: string | null; remind_count?: number | null }[];
-  const allFree = (freeReqs ?? []) as unknown as { id: string; name: string; email: string; phone: string; subject: string | null; year_level: string | null; who: string | null; message: string | null; status: string; created_at: string; booked_start?: string | null; no_time?: boolean | null }[];
+  const allFree = (freeReqs ?? []) as unknown as { id: string; name: string; email: string; phone: string; subject: string | null; year_level: string | null; who: string | null; message: string | null; status: string; created_at: string; booked_start?: string | null; no_time?: boolean | null; unfinished_reminded_at?: string | null }[];
   // With Cal.com on, a request only counts once they pick a time (or say none suit them). Step 1 alone is kept out of
   // the list because it sends you no email.
   const calOn = !!process.env.NEXT_PUBLIC_CALCOM_LINK;
@@ -94,6 +97,10 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
   const toVerify = tutorRows.filter((t) => t.wwcc_status === "pending");
   const paidBookings = bookingRows.filter((b) => b.status === "paid");
   const paidTotal = paidBookings.reduce((s, b) => s + b.amount_cents, 0);
+  // Money made: everything Stripe received (this already includes tutor-page bookings and payment links),
+  // plus reports you marked as paid by hand (cash or bank transfer), which Stripe never sees.
+  const byHand = reportRows.filter((r) => r.paid_at && r.paid_by === "marked by hand").reduce((sum, r) => sum + toCents(r.paid_amount || r.payment_amount), 0);
+  const moneyTotal = (stripeTotal.ok ? stripeTotal.cents : paidTotal) + byHand;
   const initial = (n: string) => (n.trim()[0] || "?").toUpperCase();
 
   const overview = (
@@ -106,7 +113,7 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
         <button type="button" data-go="free" className={"stat glass" + (newReqs.length ? " hot" : "")}><b>{newReqs.length}</b><span>New free session requests</span></button>
         <button type="button" data-go="reports" className={"stat glass" + (unpaid.length ? " hot" : "")}><b>{unpaid.length}</b><span>Reports waiting for payment</span></button>
         <button type="button" data-go="tutors" className={"stat glass" + (toVerify.length ? " hot" : "")}><b>{toVerify.length}</b><span>Tutors waiting for a WWCC check</span></button>
-        <button type="button" data-go="bookings" className="stat glass good"><b>{dollars(paidTotal)}</b><span>Paid through the site ({paidBookings.length} bookings)</span></button>
+        <button type="button" data-go="bookings" className="stat glass good"><b>{dollars(moneyTotal)}</b><span>Money made{stripeTotal.ok ? ` (Stripe ${dollars(stripeTotal.cents)}${byHand ? ` + by hand ${dollars(byHand)}` : ""})` : ` (site bookings${byHand ? " + by hand" : ""}). ${stripeTotal.reason}`}</span></button>
       </div>
       <div className="two">
         <div className="glass" style={{ padding: 22, display: "flex", flexDirection: "column", gap: 12 }}>
@@ -187,12 +194,16 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
         {freeRows.length === 0 && <div className="glass empty">No requests yet. They appear here once someone books a time on the calendar or says none of the times suit them.</div>}
         {unfinished > 0 && (
           <details className="glass" style={{ padding: "12px 18px" }}>
-            <summary style={{ cursor: "pointer", fontSize: 14 }}>{unfinished} {unfinished === 1 ? "person" : "people"} did step 1 but never picked a time <span className="muted">(no email sent)</span></summary>
+            <summary style={{ cursor: "pointer", fontSize: 14 }}>{unfinished} {unfinished === 1 ? "person" : "people"} did step 1 but never picked a time <span className="muted">(you are emailed when this happens)</span></summary>
             <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 12 }}>
               {unfinishedRows.map((r) => (
                 <div key={r.id} style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", fontSize: 14 }}>
                   <span style={{ flex: "1 1 220px", minWidth: 0 }}><b>{r.name}</b> <span className="muted">· {r.email} · {r.phone} · {when(r.created_at)}</span></span>
-                  <DeleteRequest id={r.id} name={r.name} />
+                  <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                    {r.unfinished_reminded_at && <span className="badge ok">Reminded {day(r.unfinished_reminded_at)}</span>}
+                    <form action="/api/admin/free" method="post"><input type="hidden" name="id" value={r.id} /><input type="hidden" name="action" value="remind" /><button className="btn small" type="submit">{r.unfinished_reminded_at ? "Remind again" : "Send reminder"}</button></form>
+                    <DeleteRequest id={r.id} name={r.name} />
+                  </div>
                 </div>
               ))}
             </div>
@@ -316,7 +327,7 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
       </div>
       <div className="glass scroll" style={{ padding: 8 }}>
         <table>
-          <thead><tr><th>When</th><th>Student</th><th>Tutor</th><th>Length</th><th>Amount</th><th>Status</th></tr></thead>
+          <thead><tr><th>When</th><th>Student</th><th>Tutor</th><th>Length</th><th>Amount</th><th>Status</th><th></th></tr></thead>
           <tbody>
             {bookingRows.map((b) => (
               <tr key={b.id}>
@@ -326,6 +337,7 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
                 <td>{b.minutes} min</td>
                 <td>{dollars(b.amount_cents)}</td>
                 <td><span className={"badge " + (b.status === "paid" ? "ok" : "mute")}>{b.status}</span></td>
+                <td><DeleteBooking id={b.id} name={b.student_name || b.student_email} /></td>
               </tr>
             ))}
             {bookingRows.length === 0 && <tr><td colSpan={6} className="muted">No bookings yet.</td></tr>}

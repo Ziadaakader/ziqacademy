@@ -3,19 +3,24 @@ import { db } from "@/lib/supabase";
 import { sendEmail } from "@/lib/notify";
 import { alertEmail, confirmationEmail } from "@/lib/emailTemplates";
 import { getContent } from "@/lib/content";
+import { sigOk } from "@/lib/unfinished";
 
 export const runtime = "nodejs";
 
 // The student says none of the calendar times suit them. You get an alert to find a time, and they get the
 // "your tutor will contact you" email. Only works for a request made in the last 2 hours, and only once.
 export async function POST(req: Request) {
-  let b: { email?: unknown };
+  let b: { email?: unknown; id?: unknown; sig?: unknown };
   try { b = await req.json(); } catch { return NextResponse.json({ error: "Invalid request" }, { status: 400 }); }
   const email = typeof b.email === "string" ? b.email.trim().toLowerCase().slice(0, 200) : "";
   if (!email) return NextResponse.json({ error: "Missing email" }, { status: 400 });
 
+  // A link from a reminder email carries a signed id, so it works on any day. Otherwise it must be a request from the last 2 hours.
+  const id = typeof b.id === "string" ? b.id : "";
+  const signed = !!id && typeof b.sig === "string" && sigOk(id, b.sig);
   const since = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
-  const { data: rows } = await db().from("free_requests").select("*").eq("email", email).gte("created_at", since).order("created_at", { ascending: false }).limit(1);
+  const q = db().from("free_requests").select("*").eq("email", email);
+  const { data: rows } = signed ? await q.eq("id", id).limit(1) : await q.gte("created_at", since).order("created_at", { ascending: false }).limit(1);
   const row = rows && (rows[0] as { id: string; name: string; phone: string; subject: string | null; year_level: string | null; who: string | null; message: string | null; booked_start: string | null; no_time: boolean | null } | undefined);
   if (!row || row.booked_start || row.no_time) return NextResponse.json({ ok: true });
 
