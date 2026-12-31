@@ -15,9 +15,26 @@ const HEAD = "'Bricolage Grotesque','Trebuchet MS',Arial,sans-serif";
 
 export const siteUrl = () => (process.env.SITE_URL || "https://ziqacademy.com.au").replace(/\/+$/, "");
 
+// Dark mode for mail apps that follow the phone setting (Apple Mail, iOS Mail, Outlook apps...). The emails are written in
+// light colours; this swaps them when the phone is in dark mode. Gmail ignores this and darkens emails its own way.
+const DARK_CSS = `<style>
+:root{color-scheme:light dark;supported-color-schemes:light dark;}
+@media (prefers-color-scheme: dark){
+  body,[style*="background:#eef2ff"]{background:#050a1a !important;}
+  [style*="background:#ffffff"]{background:#0c1530 !important;}
+  [style*="background:#f3f6ff"]{background:#121e42 !important;}
+  [style*="background:#dfe5f5"]{background:#2a3866 !important;}
+  [style*="solid #dce4fb"]{border-color:#243360 !important;}
+  [style*="color:#0b1533"]{color:#f3f6ff !important;}
+  [style*="color:#212a44"]{color:#d5ddf5 !important;}
+  [style*="color:#3a4566"]{color:#b9c5e6 !important;}
+  [style*="color:#5b6785"]{color:#9fadcf !important;}
+}
+</style>`;
+
 function shell(opts: { preheader: string; body: string; footer: string }) {
   const url = siteUrl();
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"></head>
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">${DARK_CSS}</head>
 <body style="margin:0;padding:0;background:${PAGE};">
 <div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;color:${PAGE};">${esc(opts.preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${PAGE};"><tr><td align="center" style="padding:28px 12px;">
@@ -46,7 +63,7 @@ const button = (href: string, label: string, bg = BLUE, fg = "#ffffff") =>
 function detailsPanel(title: string, rows: [string, string][]) {
   const trs = rows
     .filter(([, v]) => v)
-    .map(([k, v]) => `<tr><td valign="top" style="width:110px;padding:5px 0;font-family:${FONT};font-size:14px;line-height:21px;color:${MUTED};">${k}</td><td style="padding:5px 0;font-family:${FONT};font-size:14px;line-height:21px;color:${INK};font-weight:bold;">${v}</td></tr>`)
+    .map(([k, v]) => `<tr><td valign="top" width="128" style="width:128px;padding:7px 16px 7px 0;font-family:${FONT};font-size:14px;line-height:21px;color:${MUTED};">${k}</td><td valign="top" style="padding:7px 0;font-family:${FONT};font-size:14px;line-height:21px;color:${INK};font-weight:bold;">${v}</td></tr>`)
     .join("");
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${LINE};border-radius:16px;background:${PANEL};">
     <tr><td bgcolor="${NAVY}" style="background:${NAVY};border-radius:15px 15px 0 0;padding:14px 20px;font-family:${HEAD};font-size:17px;line-height:22px;font-weight:600;color:#ffffff;">${title}</td></tr>

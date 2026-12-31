@@ -349,7 +349,7 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
 
   const tabs: Tab[] = [
     { id: "overview", label: "Overview", icon: "home", node: overview },
-    { id: "free", label: "Free requests", icon: "inbox", count: newReqs.length, node: free },
+    { id: "free", label: "Free requests", icon: "inbox", count: newReqs.length, sub: unfinished > 0 ? `${unfinished} left after step 1` : undefined, node: free },
     { id: "reports", label: "Lesson reports", icon: "doc", count: unpaid.length, node: reports },
     { id: "tutors", label: "Tutors", icon: "people", count: toVerify.length, node: tutorsTab },
     { id: "bookings", label: "Bookings", icon: "card", node: bookingsTab },

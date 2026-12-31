@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-export type Tab = { id: string; label: string; icon: string; count?: number; calm?: boolean; node: React.ReactNode };
+export type Tab = { id: string; label: string; icon: string; count?: number; calm?: boolean; sub?: string; node: React.ReactNode };
 
 const ICONS: Record<string, string> = {
   home: "M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10",
@@ -42,7 +42,7 @@ export default function AdminShell({ tabs, builderHref }: { tabs: Tab[]; builder
         {tabs.map((t) => (
           <button key={t.id} role="tab" id={"tab-" + t.id} aria-selected={active === t.id} aria-controls={"panel-" + t.id} className="cp-tab" onClick={() => go(t.id)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[t.icon] || ICONS.home} /></svg>
-            <span className="label">{t.label}</span>
+            <span className="lbl"><span className="label">{t.label}</span>{t.sub ? <span className="sub">{t.sub}</span> : null}</span>
             {t.count ? <span className={"count" + (t.calm ? " calm" : "")}>{t.count}</span> : null}
           </button>
         ))}
