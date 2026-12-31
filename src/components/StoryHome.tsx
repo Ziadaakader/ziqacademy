@@ -76,7 +76,7 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
   const [hover, setHover] = useState(-1);
   const [copied, setCopied] = useState(false);
 
-  const subjects = c.subjects.slice(0, 8);
+  const subjects = c.subjects.slice(0, 10);
   const NN = Math.max(1, subjects.length);
   const CAPS: Record<number, { t: string; s: string; left: boolean }> = { 1: c.caps[0], 2: c.caps[1], 3: c.caps[2], 4: c.caps[3] };
 

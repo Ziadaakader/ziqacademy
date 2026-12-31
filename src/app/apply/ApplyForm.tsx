@@ -1,37 +1,87 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Chips, Field, Section } from "@/components/FormKit";
 
-export default function ApplyForm() {
+const EMPTY = { name: "", email: "", school: "", ibScore: "", subjects: [] as string[], other: "", bio: "", wwcc: "", agree: false };
+const DRAFT = "ziq-apply-draft-v1";
+
+export default function ApplyForm({ subjects = [] }: { subjects?: string[] }) {
+  const [v, setV] = useState(EMPTY);
+  const [step, setStep] = useState(1);
+  const [maxStep, setMaxStep] = useState(1);
+  const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
+  const [restored, setRestored] = useState(false);
+  const [ready, setReady] = useState(false);
+
+  // What they type stays on this device, so a refresh does not lose it. The WWCC number and the tick box are never saved.
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(DRAFT);
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (d && d.v && (d.v.name || d.v.email)) { setV({ ...EMPTY, ...d.v, wwcc: "", agree: false }); setStep(Math.min(4, Number(d.step) || 1)); setMaxStep(Math.min(4, Number(d.maxStep) || 1)); setRestored(true); }
+      }
+    } catch {}
+    setReady(true);
+  }, []);
+  useEffect(() => {
+    if (!ready || done) return;
+    try { localStorage.setItem(DRAFT, JSON.stringify({ v: { ...v, wwcc: "", agree: false }, step, maxStep })); } catch {}
+  }, [v, step, maxStep, ready, done]);
+
+  const set = <K extends keyof typeof EMPTY>(k: K, val: (typeof EMPTY)[K]) => setV((o) => ({ ...o, [k]: val }));
+  const clearDraft = () => { try { localStorage.removeItem(DRAFT); } catch {} setV(EMPTY); setStep(1); setMaxStep(1); setTried(false); setRestored(false); };
+  const toggle = (x: string) => setV((o) => ({ ...o, subjects: o.subjects.includes(x) ? o.subjects.filter((y) => y !== x) : [...o.subjects, x] }));
+
+  const allSubjects = [...v.subjects, ...v.other.split(",").map((x) => x.trim()).filter(Boolean)];
+  const score = v.ibScore.trim();
+  const err = {
+    name: v.name.trim().length < 2 ? "Enter your full name." : "",
+    email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email.trim()) ? "Enter a valid email address." : "",
+    score: score && !(Number(score) >= 0 && Number(score) <= 45) ? "Enter a score from 0 to 45, or leave it blank." : "",
+    subjects: allSubjects.length ? "" : "Choose at least one subject.",
+    bio: v.bio.trim().length < 40 ? `Write at least 40 characters (${v.bio.trim().length} so far).` : "",
+    wwcc: v.wwcc.trim().length < 4 ? "Enter your card number." : "",
+    agree: v.agree ? "" : "Tick the box to continue.",
+  };
+  const ok = [true, !err.name && !err.email && !err.score, !err.subjects, !err.bio, !err.wwcc && !err.agree];
+  const goto = (n: number) => {
+    setTried(false);
+    setStep(n);
+    setMaxStep((m) => Math.max(m, n));
+    setTimeout(() => {
+      const el = document.getElementById("as" + n);
+      el?.scrollIntoView({ behavior: "smooth", block: "start" });
+      (el?.querySelector("input:not([type=radio]):not([type=checkbox]), textarea") as HTMLElement | null)?.focus({ preventScroll: true });
+    }, 60);
+  };
+  const sec = (n: number) => (step === n ? "open" : n <= maxStep ? "done" : "pending") as "open" | "done" | "pending";
+  const next = (n: number) => { setTried(true); if (ok[n]) goto(n + 1); };
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (step < 4) { next(step); return; }
+    setTried(true);
+    if (!ok[4]) return;
     setBusy(true);
     setError("");
-    const f = new FormData(e.currentTarget);
+    const website = String(new FormData(e.currentTarget).get("website") ?? "");
     try {
       const res = await fetch("/api/apply", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: f.get("name"),
-          email: f.get("email"),
-          school: f.get("school"),
-          ibScore: f.get("ibScore"),
-          subjects: f.get("subjects"),
-          bio: f.get("bio"),
-          wwccNumber: f.get("wwccNumber"),
-          agree: f.get("agree") === "on",
-          website: f.get("website"),
-        }),
+        body: JSON.stringify({ name: v.name.trim(), email: v.email.trim(), school: v.school.trim(), ibScore: score, subjects: allSubjects.join(", "), bio: v.bio.trim(), wwccNumber: v.wwcc.trim(), agree: v.agree, website }),
       });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error || "Could not send your application");
+      try { localStorage.removeItem(DRAFT); } catch {}
       setDone(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -41,7 +91,7 @@ export default function ApplyForm() {
 
   if (done) {
     return (
-      <div className="card" role="status">
+      <div className="card glassy page-in" role="status">
         <h2 style={{ fontSize: 26 }}>Application received</h2>
         <p style={{ margin: 0 }}>
           Thank you. We will check your Working with Children Check and email you. Your profile is not public until
@@ -52,61 +102,63 @@ export default function ApplyForm() {
   }
 
   return (
-    <form className="form card" onSubmit={submit}>
-      <label htmlFor="name">
-        Full name
-        <input id="name" name="name" required maxLength={80} autoComplete="name" />
-      </label>
-      <label htmlFor="email">
-        Email
-        <input id="email" name="email" type="email" required maxLength={200} autoComplete="email" />
-      </label>
-      <label htmlFor="school">
-        School or university
-        <input id="school" name="school" maxLength={120} />
-      </label>
-      <label htmlFor="ibScore">
-        IB score out of 45 (leave blank if you don't have one yet)
-        <input id="ibScore" name="ibScore" inputMode="decimal" maxLength={5} />
-      </label>
-      <label htmlFor="subjects">
-        Subjects you can tutor, separated by commas
-        <input id="subjects" name="subjects" required placeholder="IB Biology SL, IB Chemistry HL" />
-      </label>
-      <label htmlFor="bio">
-        Short bio (shown on your profile)
-        <textarea
-          id="bio"
-          name="bio"
-          required
-          minLength={40}
-          maxLength={1000}
-          rows={5}
-          style={{ font: "inherit", padding: 12, border: "1px solid #8a93a6", borderRadius: 8 }}
-        />
-      </label>
-      <label htmlFor="wwccNumber">
-        Working with Children Check card number
-        <input id="wwccNumber" name="wwccNumber" required maxLength={20} autoComplete="off" />
-      </label>
-      {/* Honeypot: real people never see or fill this. */}
-      <div style={{ position: "absolute", left: "-9999px" }} aria-hidden="true">
-        <label htmlFor="website">
-          Leave this empty
-          <input id="website" name="website" tabIndex={-1} autoComplete="off" />
-        </label>
-      </div>
-      <label htmlFor="agree" style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, fontWeight: 400 }}>
-        <input id="agree" name="agree" type="checkbox" required style={{ marginTop: 6 }} />
-        <span>
-          I have read the <Link href="/privacy">privacy policy</Link> and agree to my details being stored so my
-          application can be assessed.
-        </span>
-      </label>
-      <button className="btn" type="submit" disabled={busy}>
-        {busy ? "Sending…" : "Send application"}
-      </button>
-      {error && <div className="error" role="alert">{error}</div>}
+    <form className="fk" onSubmit={submit} noValidate>
+      {restored && (
+        <div className="fk-banner" role="status">
+          <span aria-hidden="true">✓</span>
+          <div><b>Picked up where you left off</b>We saved what you had typed on this device. Nothing has been sent yet. <button type="button" onClick={clearDraft}>Starting fresh? Clear the form</button></div>
+        </div>
+      )}
+
+      <Section id="as1" n={1} title="About you" state={sec(1)} summary={v.name} onEdit={() => goto(1)}>
+        <div className="fk-grid">
+          <Field id="name" label="Full name" error={tried ? err.name : ""}><input id="name" value={v.name} onChange={(e) => set("name", e.target.value)} maxLength={80} autoComplete="name" /></Field>
+          <Field id="email" label="Email" error={tried ? err.email : ""} hint="We email you here when your check is verified."><input id="email" type="email" value={v.email} onChange={(e) => set("email", e.target.value)} maxLength={200} autoComplete="email" /></Field>
+          <Field id="school" label="School or university"><input id="school" value={v.school} onChange={(e) => set("school", e.target.value)} maxLength={120} /></Field>
+          <Field id="ibScore" label="IB score out of 45" error={tried ? err.score : ""} hint="Leave blank if you don’t have one yet."><input id="ibScore" inputMode="decimal" value={v.ibScore} onChange={(e) => set("ibScore", e.target.value)} maxLength={5} /></Field>
+        </div>
+        <div className="fk-next"><button type="button" className="btn" onClick={() => next(1)}>Continue</button></div>
+      </Section>
+
+      <Section id="as2" n={2} title="Subjects you can tutor" state={sec(2)} summary={allSubjects.slice(0, 2).join(", ") + (allSubjects.length > 2 ? ` +${allSubjects.length - 2}` : "")} onEdit={() => goto(2)}>
+        {subjects.length > 0 && <Chips legend="Tap every subject you can teach" values={v.subjects} onToggle={toggle} options={subjects} />}
+        <Field id="other" label={subjects.length ? "Something else? (separate with commas)" : "Subjects, separated by commas"}><input id="other" value={v.other} onChange={(e) => set("other", e.target.value)} placeholder="IB Biology SL, IB Chemistry HL" maxLength={200} /></Field>
+        {tried && err.subjects && <p className="fk-err" role="alert">{err.subjects}</p>}
+        <div className="fk-next">
+          <button type="button" className="btn" onClick={() => next(2)}>Continue</button>
+          <button type="button" className="btn quiet" onClick={() => goto(1)}>Back</button>
+        </div>
+      </Section>
+
+      <Section id="as3" n={3} title="Your profile" state={sec(3)} summary={v.bio.trim().slice(0, 40) + (v.bio.trim().length > 40 ? "…" : "")} onEdit={() => goto(3)}>
+        <Field id="bio" label="Short bio (shown on your profile)" error={tried ? err.bio : ""} hint={`${v.bio.trim().length}/1000. Say what you study, what you scored, and how you like to teach.`}>
+          <textarea id="bio" rows={6} maxLength={1000} value={v.bio} onChange={(e) => set("bio", e.target.value)} />
+        </Field>
+        <div className="fk-next">
+          <button type="button" className="btn" onClick={() => next(3)}>Continue</button>
+          <button type="button" className="btn quiet" onClick={() => goto(2)}>Back</button>
+        </div>
+      </Section>
+
+      <Section id="as4" n={4} title="Working with Children Check" state={sec(4)} summary="" onEdit={() => goto(4)}>
+        <Field id="wwcc" label="Card number" error={tried ? err.wwcc : ""} hint="Only we see this. We check it on the Service Victoria status checker."><input id="wwcc" value={v.wwcc} onChange={(e) => set("wwcc", e.target.value)} maxLength={20} autoComplete="off" /></Field>
+        {/* Honeypot: real people never see or fill this. */}
+        <div style={{ position: "absolute", left: "-9999px" }} aria-hidden="true">
+          <label htmlFor="website">Leave this empty<input id="website" name="website" tabIndex={-1} autoComplete="off" /></label>
+        </div>
+        <div className={"fk-field" + (tried && err.agree ? " bad" : "")}>
+          <label htmlFor="agree" style={{ display: "flex", flexDirection: "row", alignItems: "flex-start", gap: 10, fontWeight: 400 }}>
+            <input id="agree" type="checkbox" checked={v.agree} onChange={(e) => set("agree", e.target.checked)} style={{ marginTop: 5, width: 18, height: 18 }} />
+            <span>I have read the <Link href="/privacy">privacy policy</Link> and agree to my details being stored so my application can be assessed.</span>
+          </label>
+          {tried && err.agree && <p className="fk-err" role="alert">{err.agree}</p>}
+        </div>
+        {error && <div className="error" role="alert">{error}</div>}
+        <div className="fk-next">
+          <button className="btn lg" type="submit" disabled={busy}>{busy ? "Sending…" : "Send application"}</button>
+          <button type="button" className="btn quiet" onClick={() => goto(3)}>Back</button>
+        </div>
+      </Section>
     </form>
   );
 }

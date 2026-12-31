@@ -38,7 +38,7 @@ export function StoryPanel({ go, openGroups, setOpenGroups }: { go: Scene; openG
         ))}
       </Group>
       <Group title="Subjects" open={O("subjects")} onToggle={T("subjects")} right={scene(4, "Show")}>
-        <ListF label="Subjects (up to 8)" path="subjects" max={8} make={() => ({ tag: "SL", name: "New subject", text: "What you cover." })} titleOf={(i) => doc.subjects[i]?.name}
+        <ListF label="Subjects (up to 10)" path="subjects" max={10} make={() => ({ tag: "SL", name: "New subject", text: "What you cover." })} titleOf={(i) => doc.subjects[i]?.name}
           render={(i) => (<><TextF label="Name" path={`subjects.${i}.name`} /><TextF label="Level tag" path={`subjects.${i}.tag`} /><AreaF label="What you cover" path={`subjects.${i}.text`} rows={3} /></>)} />
       </Group>
       <Group title="Your results and photo" open={O("results")} onToggle={T("results")} right={scene(5, "Show")}>

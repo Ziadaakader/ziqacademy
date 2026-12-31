@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { dollars, priceFor } from "@/lib/format";
+import { Field, Tiles } from "@/components/FormKit";
 
 export default function BookForm({ tutorId, rateCentsPerHour }: { tutorId: string; rateCentsPerHour: number }) {
   const [minutes, setMinutes] = useState(0);
@@ -31,26 +32,17 @@ export default function BookForm({ tutorId, rateCentsPerHour }: { tutorId: strin
   }
 
   return (
-    <form className="form" onSubmit={submit}>
-      <label htmlFor="minutes">
-        Lesson length
-        <select id="minutes" value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
-          <option value={0}>Free trial · 30 minutes · $0</option>
-          <option value={30}>30 minutes · {dollars(priceFor(rateCentsPerHour, 30))}</option>
-          <option value={60}>60 minutes · {dollars(priceFor(rateCentsPerHour, 60))}</option>
-          <option value={90}>90 minutes · {dollars(priceFor(rateCentsPerHour, 90))}</option>
-        </select>
-      </label>
+    <form className="form fk" onSubmit={submit}>
+      <Tiles name="minutes" legend="Lesson length" value={String(minutes)} onChange={(x) => setMinutes(Number(x))} options={[
+        { value: "0", label: "Free trial", sub: "30 min · $0" },
+        { value: "30", label: "30 min", sub: dollars(priceFor(rateCentsPerHour, 30)) },
+        { value: "60", label: "60 min", sub: dollars(priceFor(rateCentsPerHour, 60)) },
+        { value: "90", label: "90 min", sub: dollars(priceFor(rateCentsPerHour, 90)) },
+      ]} />
       {minutes !== 0 && (
         <>
-          <label htmlFor="name">
-            Student name
-            <input id="name" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
-          </label>
-          <label htmlFor="email">
-            Email
-            <input id="email" type="email" required maxLength={200} value={email} onChange={(e) => setEmail(e.target.value)} />
-          </label>
+          <Field id="name" label="Student name"><input id="name" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} /></Field>
+          <Field id="email" label="Email" hint="Your receipt and booking details go here."><input id="email" type="email" required maxLength={200} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         </>
       )}
       <button className="btn" type="submit" disabled={busy}>

@@ -217,6 +217,7 @@ export type SiteContent = {
   hero: { eyebrow: string; title: string; sub: string; note: string; cta1Label: string; cta1Href: string; cta2Label: string; cue: string };
   caps: Cap[]; // scenes 1 to 4
   subjectsIntro: string;
+  subjectsVersion: number; // 2 once Physics has been offered, so deleting it later sticks
   subjects: { tag: string; name: string; text: string }[];
   tutor: { heading: string; bio: string; school: string; photoUrl: string; chips: string[] };
   steps: { title: string; text: string }[];
@@ -278,10 +279,12 @@ export const DEFAULT_CONTENT: SiteContent = {
   },
   caps: DEFAULT_CAPS,
   subjectsIntro: "Explore the subjects available for IB tutoring.",
+  subjectsVersion: 2,
   subjects: [
     { tag: "HL", name: "English A: Language and Literature", text: "Textual analysis, comparative essays, the individual oral and exam preparation." },
     { tag: "AA · AI", name: "Mathematics", text: "Analysis and Approaches and Applications and Interpretation, with problem-solving and exam practice." },
     { tag: "SEHS", name: "Sports, Exercise and Health Science", text: "Exercise physiology, biomechanics, sports psychology and assessment preparation." },
+    { tag: "SL · HL", name: "Physics", text: "Mechanics, waves, electricity and magnetism, thermal physics, fields, and the internal assessment, at both SL and HL." },
     { tag: "SL", name: "Biology", text: "Cell biology, genetics, ecology, human physiology, and the internal assessment." },
     { tag: "HL", name: "Chemistry", text: "Stoichiometry, kinetics, equilibrium, organic chemistry, and the internal assessment." },
     { tag: "SL", name: "Business Management", text: "Unit content, key concepts, extended responses, and the internal assessment." },
@@ -364,7 +367,10 @@ export function normalize(raw: unknown): SiteContent {
     },
     caps,
     subjectsIntro: str(r.subjectsIntro, D.subjectsIntro, 500),
-    subjects: legacySubjects ? D.subjects : arr(r.subjects, D.subjects, (x) => ({ tag: str(x.tag, "", 60), name: str(x.name, "", 120), text: str(x.text, "", 600) }), 8),
+    subjectsVersion: 2,
+    subjects: ((list) => (r.subjectsVersion !== 2 && Array.isArray(r.subjects) && !legacySubjects && !list.some((x) => /physics/i.test(x.name)) ? [...list, D.subjects.find((x) => /physics/i.test(x.name))!].slice(0, 10) : list))(
+      legacySubjects ? D.subjects : arr(r.subjects, D.subjects, (x) => ({ tag: str(x.tag, "", 60), name: str(x.name, "", 120), text: str(x.text, "", 600) }), 10),
+    ),
     tutor: {
       heading: str(r.tutor?.heading, D.tutor.heading, 200),
       bio: str(r.tutor?.bio, D.tutor.bio, 2000),
