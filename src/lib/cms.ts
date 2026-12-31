@@ -235,7 +235,6 @@ export const DEFAULT_NAV: NavItem[] = [
   { label: "How it works", href: "/#how", arrow: false },
   { label: "Pricing", href: "/#pricing", arrow: false },
   { label: "Contact", href: "/#contact", arrow: false },
-  { label: "Become a tutor", href: "/apply", arrow: false },
   { label: "Find a tutor", href: "/tutors", arrow: true },
 ];
 

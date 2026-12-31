@@ -38,6 +38,9 @@ export async function POST(req: Request) {
   const school = str(body.school, 120);
   const bio = str(body.bio, 1000);
   const wwccNumber = str(body.wwccNumber, 20);
+  const photoRaw = str(body.photoUrl, 400);
+  const photoPrefix = `${(process.env.SUPABASE_URL || "").replace(/\/+$/, "")}/storage/v1/object/public/site/tutors/`;
+  const photoUrl = photoRaw && process.env.SUPABASE_URL && photoRaw.startsWith(photoPrefix) && !/[\s"'<>]/.test(photoRaw) ? photoRaw : "";
   const ibRaw = str(body.ibScore, 3);
   const subjects = str(body.subjects, 400)
     .split(",")
@@ -94,6 +97,7 @@ export async function POST(req: Request) {
         subjects,
         bio,
         rate_cents_per_hour: DEFAULT_RATE_CENTS,
+        ...(photoUrl ? { photo_url: photoUrl } : {}),
         wwcc_status: "pending",
         visible: false,
       })

@@ -2,7 +2,8 @@ import { fmtNum } from "@/lib/cms";
 import Backdrop from "@/components/Backdrop";
 import { notFound } from "next/navigation";
 import { db, PUBLIC_TUTOR_COLUMNS, Tutor } from "@/lib/supabase";
-import { dollars, initials } from "@/lib/format";
+import { dollars } from "@/lib/format";
+import Avatar from "@/components/Avatar";
 import BookForm from "./BookForm";
 
 export const dynamic = "force-dynamic";
@@ -28,9 +29,7 @@ export default async function TutorPage({ params }: { params: { slug: string } }
     >
       <div style={{ flex: "1 1 420px", minWidth: 0, display: "flex", flexDirection: "column", gap: 20 }}>
         <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
-          <div className="avatar" style={{ width: 72, height: 72, fontSize: 28 }} aria-hidden="true">
-            {initials(t.name)}
-          </div>
+          <Avatar name={t.name} photo={t.photo_url} size={88} />
           <div>
             <h1 style={{ fontSize: 40 }}>{t.name}</h1>
             <div className="verified">✔ Verified WWCC</div>

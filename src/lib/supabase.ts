@@ -20,7 +20,7 @@ export function db(): SupabaseClient {
 
 // Public columns only. wwcc_number, email and other private data are never selected here.
 export const PUBLIC_TUTOR_COLUMNS =
-  "id, slug, name, headline, bio, school, ib_score, atar_equivalent, subjects, rate_cents_per_hour, offers_online, areas";
+  "id, slug, name, headline, bio, school, ib_score, atar_equivalent, subjects, rate_cents_per_hour, offers_online, areas, photo_url";
 
 export type Tutor = {
   id: string;
@@ -35,4 +35,5 @@ export type Tutor = {
   rate_cents_per_hour: number;
   offers_online: boolean;
   areas: string | null;
+  photo_url: string | null;
 };

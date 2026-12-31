@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Chips, Field, Section } from "@/components/FormKit";
 
-const EMPTY = { name: "", email: "", school: "", ibScore: "", subjects: [] as string[], other: "", bio: "", wwcc: "", agree: false };
+const EMPTY = { name: "", email: "", school: "", ibScore: "", subjects: [] as string[], other: "", bio: "", photo: "", wwcc: "", agree: false };
 const DRAFT = "ziq-apply-draft-v1";
 
 export default function ApplyForm({ subjects = [] }: { subjects?: string[] }) {
@@ -17,6 +17,29 @@ export default function ApplyForm({ subjects = [] }: { subjects?: string[] }) {
   const [done, setDone] = useState(false);
   const [restored, setRestored] = useState(false);
   const [ready, setReady] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoErr, setPhotoErr] = useState("");
+
+  // Crops the picture to a square, shrinks it and uploads it, so phone photos are fine.
+  async function pickPhoto(file: File | undefined) {
+    if (!file) return;
+    setPhotoErr(""); setPhotoBusy(true);
+    try {
+      const bmp = await createImageBitmap(file);
+      const side = Math.min(bmp.width, bmp.height), out = Math.min(600, side);
+      const c = document.createElement("canvas"); c.width = out; c.height = out;
+      c.getContext("2d")!.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, out, out);
+      const blob: Blob | null = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.88));
+      if (!blob) throw new Error("x");
+      const fd = new FormData(); fd.append("file", new File([blob], "photo.jpg", { type: "image/jpeg" }));
+      const res = await fetch("/api/apply/photo", { method: "POST", body: fd });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j.error || "x");
+      set("photo", j.url);
+    } catch (e) {
+      setPhotoErr(e instanceof Error && e.message !== "x" ? e.message : "That picture could not be used. Try a JPG or PNG.");
+    } finally { setPhotoBusy(false); }
+  }
 
   // What they type stays on this device, so a refresh does not lose it. The WWCC number and the tick box are never saved.
   useEffect(() => {
@@ -75,7 +98,7 @@ export default function ApplyForm({ subjects = [] }: { subjects?: string[] }) {
       const res = await fetch("/api/apply", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: v.name.trim(), email: v.email.trim(), school: v.school.trim(), ibScore: score, subjects: allSubjects.join(", "), bio: v.bio.trim(), wwccNumber: v.wwcc.trim(), agree: v.agree, website }),
+        body: JSON.stringify({ name: v.name.trim(), email: v.email.trim(), school: v.school.trim(), ibScore: score, subjects: allSubjects.join(", "), bio: v.bio.trim(), photoUrl: v.photo, wwccNumber: v.wwcc.trim(), agree: v.agree, website }),
       });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error || "Could not send your application");
@@ -133,6 +156,16 @@ export default function ApplyForm({ subjects = [] }: { subjects?: string[] }) {
       <Section id="as3" n={3} title="Your profile" state={sec(3)} summary={v.bio.trim().slice(0, 40) + (v.bio.trim().length > 40 ? "…" : "")} onEdit={() => goto(3)}>
         <Field id="bio" label="Short bio (shown on your profile)" error={tried ? err.bio : ""} hint={`${v.bio.trim().length}/1000. Say what you study, what you scored, and how you like to teach.`}>
           <textarea id="bio" rows={6} maxLength={1000} value={v.bio} onChange={(e) => set("bio", e.target.value)} />
+        </Field>
+        <Field id="photo" label="Profile picture (optional)" error={photoErr} hint="A clear photo of your face. It shows on your tutor page instead of your initials.">
+          <div style={{ display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
+            <div className="avatar" style={{ width: 72, height: 72, fontSize: 26 }}>
+              {v.photo ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={v.photo} alt="Your picture" /> : (v.name.trim()[0] || "?").toUpperCase()}
+            </div>
+            <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" disabled={photoBusy} onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ""; }} style={{ maxWidth: 240 }} />
+            {photoBusy && <span className="muted">Uploading…</span>}
+            {v.photo && !photoBusy && <button type="button" className="btn small quiet" onClick={() => set("photo", "")}>Remove</button>}
+          </div>
         </Field>
         <div className="fk-next">
           <button type="button" className="btn" onClick={() => next(3)}>Continue</button>

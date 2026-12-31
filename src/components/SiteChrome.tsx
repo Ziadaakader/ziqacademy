@@ -156,7 +156,7 @@ export default function SiteChrome({ initial, children }: { initial: Chrome; chi
             <img className="brand-light" src="/brand/ziq-light.svg" alt="" aria-hidden="true" />
           </Link>
           <nav className="nav-links" aria-label="Main" ref={links} onMouseLeave={() => setHov(null)}>
-            {chrome.nav.map((n, i) => {
+            {chrome.nav.filter((n) => n.href !== "/apply").map((n, i) => {
               const on = isActive(n);
               return (
                 <Link key={i} href={n.href} data-active={on ? "1" : undefined} aria-current={on ? "true" : undefined} onMouseEnter={() => setHov(i)} onFocus={() => setHov(i)} onBlur={() => setHov(null)} onClick={(e) => onNav(e, n)}>
@@ -166,13 +166,14 @@ export default function SiteChrome({ initial, children }: { initial: Chrome; chi
             })}
             <span className="nav-dot" aria-hidden="true" style={{ transform: `translateX(${dot.x}px)`, opacity: dot.on ? 1 : 0 }} />
           </nav>
+          <Link href="/book/free" className="nav-cta">Book a free trial</Link>
           <button type="button" className="nav-burger" aria-expanded={open} aria-controls="nav-sheet" onClick={() => setOpen((o) => !o)}>
             {open ? "Close" : "Menu"}
           </button>
         </div>
         {open && (
           <div id="nav-sheet" className="nav-sheet">
-            {chrome.nav.map((n, i) => (
+            {chrome.nav.filter((n) => n.href !== "/apply").map((n, i) => (
               <Link key={i} href={n.href} data-active={isActive(n) ? "1" : undefined} onClick={(e) => onNav(e, n)}>
                 <i aria-hidden="true" />{n.label}{n.arrow && <Arrow />}
               </Link>

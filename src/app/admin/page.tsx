@@ -1,3 +1,4 @@
+import Avatar from "@/components/Avatar";
 import { fmtNum } from "@/lib/cms";
 import { db } from "@/lib/supabase";
 import { isAdmin } from "@/lib/admin";
@@ -18,6 +19,7 @@ type TutorRow = {
   name: string;
   wwcc_status: string;
   visible: boolean;
+  photo_url?: string | null;
   school: string | null;
   ib_score: number | null;
   subjects: string[];
@@ -61,7 +63,7 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
   const [{ data: tutors, error: tutorsError }, { data: bookings, error: bookingsError }, { data: freeReqs }, { data: reportsData }, stripeTotal] = await Promise.all([
     db()
       .from("tutors")
-      .select("id, name, wwcc_status, visible, school, ib_score, subjects, bio, rate_cents_per_hour, tutor_private(email, wwcc_number, wwcc_expiry)")
+      .select("id, name, photo_url, wwcc_status, visible, school, ib_score, subjects, bio, rate_cents_per_hour, tutor_private(email, wwcc_number, wwcc_expiry)")
       .order("created_at"),
     db()
       .from("bookings")
@@ -284,7 +286,7 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
         {tutorRows.map((t) => (
           <div key={t.id} className="rowcard glass">
             <div className="who">
-              <div className="avatar">{initial(t.name)}</div>
+              <Avatar name={t.name} photo={t.photo_url} />
               <div>
                 <b style={{ fontSize: 17 }}>{t.name}</b>
                 <div className="muted" style={{ fontSize: 13, overflowWrap: "anywhere" }}>{t.tutor_private?.email}</div>
@@ -298,6 +300,13 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
               <div>{[t.school, t.ib_score != null ? `IB score ${fmtNum(t.ib_score)}/45` : null].filter(Boolean).join(" · ")}</div>
               <div className="chips">{t.subjects.map((s) => <span className="chip" key={s}>{s}</span>)}</div>
               {t.bio && <div className="muted">{t.bio}</div>}
+              <form method="post" action="/api/admin/tutor-photo" encType="multipart/form-data" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                <input type="hidden" name="tutorId" value={t.id} />
+                <label htmlFor={`ph-${t.id}`} className="muted" style={{ fontSize: 13 }}>Profile picture</label>
+                <input id={`ph-${t.id}`} type="file" name="file" accept="image/jpeg,image/png,image/webp" required style={{ maxWidth: 200, fontSize: 12 }} />
+                <button className="btn small" type="submit">{t.photo_url ? "Replace" : "Upload"}</button>
+                {t.photo_url && <button className="btn small quiet" type="submit" name="remove" value="1" formNoValidate>Remove</button>}
+              </form>
               <div className="muted" style={{ fontSize: 13 }}>WWCC {t.tutor_private?.wwcc_number ?? "none"}{t.tutor_private?.wwcc_expiry ? ` · expires ${t.tutor_private.wwcc_expiry}` : ""}</div>
             </div>
             <form method="post" action="/api/admin/wwcc" className="acts" style={{ minWidth: 220 }}>

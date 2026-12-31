@@ -2,7 +2,8 @@ import { fmtNum } from "@/lib/cms";
 import Link from "next/link";
 import Backdrop from "@/components/Backdrop";
 import { db, PUBLIC_TUTOR_COLUMNS, Tutor } from "@/lib/supabase";
-import { dollars, initials, priceFor } from "@/lib/format";
+import { dollars, priceFor } from "@/lib/format";
+import Avatar from "@/components/Avatar";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +36,7 @@ export default async function Tutors() {
         {tutors.map((t) => (
           <div className="card" key={t.id}>
             <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-              <div className="avatar" aria-hidden="true">{initials(t.name)}</div>
+              <Avatar name={t.name} photo={t.photo_url} />
               <div style={{ minWidth: 0 }}>
                 <h2 style={{ fontSize: 22 }}>{t.name}</h2>
                 <div className="verified">✔ Verified WWCC</div>
