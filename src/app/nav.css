@@ -16,14 +16,14 @@ html[data-nav-tone="paper"] .nav .brand img.brand-light { display: block; }
 .nav-links a:hover .nl-arrow { transform: translate(2px, -2px); }
 .nav-dot { position: absolute; left: 0; bottom: 1px; width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--nav-ink)); pointer-events: none; transition: transform .6s var(--ease), opacity .35s var(--ease), background-color .3s; }
 .nav-links { margin-left: auto; }
-.nav-cta { flex: none; display: inline-flex; align-items: center; padding: 10px 20px; border-radius: 999px; background: var(--yellow, #ffd84d); color: #14213d !important; font-weight: 700; font-size: 15px; line-height: 1; text-decoration: none; white-space: nowrap; box-shadow: 0 0 0 0 rgba(255, 216, 77, 0); transition: transform .25s var(--ease, ease), box-shadow .25s var(--ease, ease); }
+.nav-cta { margin-bottom: 8px; flex: none; display: inline-flex; align-items: center; padding: 10px 20px; border-radius: 999px; background: var(--yellow, #ffd84d); color: #14213d !important; font-weight: 700; font-size: 15px; line-height: 1; text-decoration: none; white-space: nowrap; box-shadow: 0 0 0 0 rgba(255, 216, 77, 0); transition: transform .25s var(--ease, ease), box-shadow .25s var(--ease, ease); }
 .nav-cta:hover { transform: translateY(-1px); box-shadow: 0 8px 24px -6px rgba(255, 216, 77, 0.55); }
 .nav-burger { display: none; background: none; border: 0; color: rgb(var(--nav-ink)); font: inherit; font-size: 16px; padding: 10px 0; cursor: pointer; }
 .nav-sheet { display: none; }
 @media (max-width: 1060px) {
   :root { --nav-h: 68px; }
   .nav-links { display: none; }
-  .nav-cta { margin-left: auto; padding: 9px 15px; font-size: 14px; }
+  .nav-cta { margin-bottom: 0; margin-left: auto; padding: 9px 15px; font-size: 14px; }
   .nav-burger { display: block; }
   .nav-sheet { display: flex; flex-direction: column; padding: 8px clamp(20px, 5vw, 40px) 22px; background: var(--stage-bg, var(--bg)); border-top: 1px solid rgba(147, 168, 255, 0.12); }
   .nav-sheet a { display: flex; align-items: center; gap: 12px; padding: 13px 0; color: rgba(var(--nav-ink), 0.8); text-decoration: none; font-family: "Bricolage Grotesque", sans-serif; font-size: 26px; letter-spacing: -0.02em; border-bottom: 1px solid rgba(var(--nav-ink), 0.08); }
