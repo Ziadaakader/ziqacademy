@@ -1,68 +1,127 @@
-import { fmtNum } from "@/lib/cms";
+import type { Metadata } from "next";
 import Link from "next/link";
 import Backdrop from "@/components/Backdrop";
 import { db, PUBLIC_TUTOR_COLUMNS, Tutor } from "@/lib/supabase";
-import { dollars, priceFor } from "@/lib/format";
-import Avatar from "@/components/Avatar";
+import { dollars, initials, priceFor } from "@/lib/format";
+import { getContent } from "@/lib/content";
+import { fmtNum } from "@/lib/cms";
+import { teachesSubject } from "@/lib/subjectmatch";
 
+export const metadata: Metadata = {
+  title: "IB tutors",
+  description: "Compare ZIQ Academy's IB tutors by subject. Every tutor has a verified Working with Children Check and a free trial lesson.",
+};
 export const dynamic = "force-dynamic";
 
-export default async function Tutors() {
-  const { data, error } = await db()
-    .from("tutors")
-    .select(PUBLIC_TUTOR_COLUMNS)
-    .eq("visible", true)
-    .eq("wwcc_status", "verified")
-    .order("created_at", { ascending: true });
+type Search = { subject?: string; mode?: string };
 
-  const tutors = (data ?? []) as Tutor[];
+export default async function Tutors({ searchParams }: { searchParams: Search }) {
+  let all: Tutor[] = [];
+  let failed = false;
+  try {
+    const { data, error } = await db().from("tutors").select(PUBLIC_TUTOR_COLUMNS).eq("visible", true).eq("wwcc_status", "verified").order("created_at", { ascending: true });
+    if (error) failed = true;
+    all = (data ?? []) as Tutor[];
+  } catch { failed = true; }
+
+  let subjectNames: string[] = [];
+  try { subjectNames = (await getContent("published")).subjects.map((s) => s.name).filter(Boolean); } catch {}
+
+  const subject = subjectNames.includes(searchParams.subject || "") ? (searchParams.subject as string) : "";
+  const mode = searchParams.mode === "online" || searchParams.mode === "inperson" ? searchParams.mode : "";
+  const list = all.filter((t) => (!subject || teachesSubject(t.subjects, subject)) && (mode !== "online" || t.offers_online) && (mode !== "inperson" || !!t.areas));
+  const q = (o: Search) => { const p = new URLSearchParams(); if (o.subject) p.set("subject", o.subject); if (o.mode) p.set("mode", o.mode); const s = p.toString(); return "/tutors" + (s ? "?" + s : ""); };
+  const bestScore = all.reduce((m, t) => Math.max(m, t.ib_score ?? 0), 0);
 
   return (
     <div className="ui">
-    <Backdrop />
-    <main className="wrap page-in" style={{ paddingBlock: 48, display: "flex", flexDirection: "column", gap: 32 }}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 680 }}>
-        <h1 style={{ fontSize: 44 }}>IB tutors for Year 11 and 12</h1>
-        <p className="muted" style={{ margin: 0 }}>
-          One-on-one lessons online across Australia. Every tutor shown here has a Working with Children Check that we
-          have verified.
-        </p>
-      </div>
+      <Backdrop />
+      <header className="td-hero">
+        <div className="wrap">
+          <nav className="td-crumb" aria-label="Breadcrumb"><Link href="/">ZIQ Academy</Link> / <span>Tutors</span></nav>
+          <h1>{subject ? `${subject} tutors` : "IB tutors"}, online across Australia</h1>
+          <p>Compare profiles and hourly rates, then book a free trial lesson with the tutor you like. Every tutor here has a Working with Children Check that we have verified.</p>
+          <div className="td-badges">
+            {bestScore > 0 && <span><b>{fmtNum(bestScore)}</b> top IB score</span>}
+            <span><b>Free</b> trial lesson</span>
+            <span><b>Verified</b> Working with Children Check</span>
+          </div>
+        </div>
+      </header>
 
-      {error && <p className="error">Could not load tutors. Try again shortly.</p>}
-      {!error && tutors.length === 0 && <p className="muted">No tutors are listed yet.</p>}
+      <main className="wrap td-main">
+        <form className="td-filters glass" method="get" action="/tutors" aria-label="Filter tutors">
+          <label htmlFor="td-subject">Subject
+            <select id="td-subject" name="subject" defaultValue={subject}>
+              <option value="">All subjects</option>
+              {subjectNames.map((s) => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </label>
+          <label htmlFor="td-mode">Lessons
+            <select id="td-mode" name="mode" defaultValue={mode}>
+              <option value="">Online or in person</option>
+              <option value="online">Online</option>
+              <option value="inperson">In person</option>
+            </select>
+          </label>
+          <button className="btn" type="submit">Show tutors</button>
+        </form>
 
-      <div className="grid">
-        {tutors.map((t) => (
-          <div className="card" key={t.id}>
-            <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-              <Avatar name={t.name} photo={t.photo_url} />
-              <div style={{ minWidth: 0 }}>
-                <h2 style={{ fontSize: 22 }}>{t.name}</h2>
-                <div className="verified">✔ Verified WWCC</div>
-              </div>
+        <div className="td-count">
+          <h2>{list.length} {list.length === 1 ? "tutor matches" : "tutors match"}</h2>
+          {(subject || mode) && (
+            <div className="td-active">
+              <span className="muted">Filtering by</span>
+              {subject && <Link className="td-tag" href={q({ mode })}>{subject} <i aria-label="Remove">×</i></Link>}
+              {mode && <Link className="td-tag" href={q({ subject })}>{mode === "online" ? "Online" : "In person"} <i aria-label="Remove">×</i></Link>}
             </div>
-            {t.headline && <div className="muted" style={{ fontSize: 15 }}>{t.headline}</div>}
-            <div className="chips">
-              {t.ib_score != null && <span className="chip score">IB score {fmtNum(t.ib_score)}/45</span>}
-              {t.atar_equivalent != null && <span className="chip score">Notional ATAR {fmtNum(t.atar_equivalent)}</span>}
-            </div>
-            <div className="chips">
-              {t.subjects.map((s) => (
-                <span className="chip" key={s}>{s}</span>
-              ))}
-            </div>
-            <div className="row" style={{ borderTop: "1px solid var(--line)", paddingTop: 14, marginTop: "auto" }}>
-              <div>
-                From <strong>{dollars(priceFor(t.rate_cents_per_hour, 30))}</strong>{" "}
-                <span className="muted">/ 30 min</span>
-              </div>
-              <Link href={`/tutors/${t.slug}`} className="btn small">Profile</Link>
+          )}
+        </div>
+
+        {failed && <p className="error" role="alert">Could not load tutors. Try again shortly.</p>}
+        {!failed && list.length === 0 && (
+          <div className="td-empty glass">
+            <b>No tutor is listed for that yet.</b>
+            <span className="muted">We are always adding tutors. Book a free trial and tell us what you need, and we will tell you honestly if we can help.</span>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+              <Link className="btn" href="/book/free">Book a free trial</Link>
+              {(subject || mode) && <Link className="btn ghost" href="/tutors">Clear filters</Link>}
             </div>
           </div>
-        ))}
-      </div>
-    </main>
+        )}
+
+        <div className="td-grid">
+          {list.map((t) => {
+            const first = t.name.split(" ")[0];
+            return (
+              <article className="td-card glass" key={t.id}>
+                <div className="td-head">
+                  <div className="td-photo" aria-hidden={t.photo_url ? undefined : "true"}>
+                    {t.photo_url ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={t.photo_url} alt={t.name} loading="lazy" /> : <span>{initials(t.name)}</span>}
+                  </div>
+                  <div className="td-id">
+                    <div className="td-name"><h3>{t.name}</h3><span className="td-ok" title="Working with Children Check verified">✔ WWCC</span></div>
+                    {t.ib_score != null && <div className="td-score">IB {fmtNum(t.ib_score)}{t.atar_equivalent != null ? ` · Notional ATAR ${fmtNum(t.atar_equivalent)}` : ""}</div>}
+                    <span className="td-price">{dollars(t.rate_cents_per_hour)}/hr</span>
+                    <div className="td-free">Free 30-min trial lesson</div>
+                  </div>
+                  <div className="td-cta">
+                    <span className="td-open">Accepting new students</span>
+                    <Link href={`/tutors/${t.slug}`} className="btn">View {first}’s profile</Link>
+                  </div>
+                </div>
+                {t.headline && <p className="td-line">{t.headline}</p>}
+                <dl className="td-facts">
+                  <div><dt>Subjects</dt><dd>{t.subjects.slice(0, 4).join(", ")}{t.subjects.length > 4 ? ` +${t.subjects.length - 4} more` : ""}</dd></div>
+                  {t.school && <div><dt>School</dt><dd>{t.school}</dd></div>}
+                  <div><dt>Lessons</dt><dd>{[t.offers_online ? "Online" : "", t.areas ? `In person: ${t.areas}` : ""].filter(Boolean).join(" · ") || "Online"}</dd></div>
+                  <div><dt>From</dt><dd>{dollars(priceFor(t.rate_cents_per_hour, 30))} / 30 min</dd></div>
+                </dl>
+              </article>
+            );
+          })}
+        </div>
+      </main>
     </div>
   );
 }

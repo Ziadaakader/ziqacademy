@@ -327,3 +327,18 @@ export function unfinishedReminderEmail(r: { name: string; pickUrl: string }) {
     footer: `ZIQ Academy · IB tutoring for Year 11 and 12, online across Australia<br>You got this email because someone asked for a free session using this address. If that wasn’t you, you can ignore it. <a href="${siteUrl()}/privacy" style="color:${BLUE};">Privacy policy</a>`,
   });
 }
+
+export function tutorSignInEmail(r: { name: string; link: string }) {
+  const first = esc(r.name.split(" ")[0] || "there");
+  return shell({
+    preheader: "Your sign-in link for the ZIQ tutor portal.",
+    body: [
+      pad(h1("Sign in to your tutor portal"), 30),
+      pad(p(`Hi ${first}, press the button to sign in. The link works for 30 minutes and only on this request.`), 14),
+      pad(button(r.link, "Sign in"), 22),
+      pad(p("If you did not ask to sign in, you can ignore this email. Nobody can sign in without the link."), 22),
+      `<tr><td style="padding:0 0 26px;">&nbsp;</td></tr>`,
+    ].join(""),
+    footer: "ZIQ Academy tutor portal. This link was requested for your tutor profile.",
+  });
+}

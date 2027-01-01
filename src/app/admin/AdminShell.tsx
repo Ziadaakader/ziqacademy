@@ -10,11 +10,13 @@ const ICONS: Record<string, string> = {
   doc: "M7 3h7l5 5v13H7V3zm7 0v5h5M10 13h6M10 17h6",
   people: "M16 11a4 4 0 100-8 4 4 0 000 8zM3 21c0-4 3-7 7-7h2c4 0 7 3 7 7M8 11a3 3 0 100-6",
   card: "M3 6h18v12H3V6zm0 4h18M7 15h4",
+  user: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 3.5-7 8-7s8 3 8 7",
+  cal: "M4 6h16v14H4V6zm0 4h16M8 3v5M16 3v5",
 };
 
 // The admin's frame: a side menu on wide screens, a swipeable tab row on phones. One section shows at a time,
 // the address remembers which (#free, #reports...), and every section keeps its typing when you switch away.
-export default function AdminShell({ tabs, builderHref }: { tabs: Tab[]; builderHref: string }) {
+export default function AdminShell({ tabs, builderHref, title = "Admin", footer }: { tabs: Tab[]; builderHref?: string; title?: string; footer?: React.ReactNode }) {
   const ids = tabs.map((t) => t.id);
   const [active, setActive] = useState(ids[0]);
 
@@ -37,8 +39,8 @@ export default function AdminShell({ tabs, builderHref }: { tabs: Tab[]; builder
 
   return (
     <div className="cp wrap">
-      <nav className="cp-side glass" aria-label="Admin sections" role="tablist">
-        <h1>Admin</h1>
+      <nav className="cp-side glass" aria-label={title + " sections"} role="tablist">
+        <h1>{title}</h1>
         {tabs.map((t) => (
           <button key={t.id} role="tab" id={"tab-" + t.id} aria-selected={active === t.id} aria-controls={"panel-" + t.id} className="cp-tab" onClick={() => go(t.id)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[t.icon] || ICONS.home} /></svg>
@@ -46,7 +48,8 @@ export default function AdminShell({ tabs, builderHref }: { tabs: Tab[]; builder
             {t.count ? <span className={"count" + (t.calm ? " calm" : "")}>{t.count}</span> : null}
           </button>
         ))}
-        <a className="btn small" href={builderHref}>Open the builder</a>
+        {builderHref && <a className="btn small" href={builderHref}>Open the builder</a>}
+        {footer}
       </nav>
       <div className="cp-main">
         {tabs.map((t) => (
