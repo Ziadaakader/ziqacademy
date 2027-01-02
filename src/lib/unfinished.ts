@@ -4,7 +4,7 @@ import { sendEmail } from "@/lib/notify";
 import { siteUrl, unfinishedAlertEmail, unfinishedReminderEmail } from "@/lib/emailTemplates";
 
 export type FreeRow = {
-  id: string; name: string; email: string; phone: string; subject: string | null; year_level: string | null; who: string | null; message: string | null;
+  id: string; name: string; email: string; phone: string; preferred_tutor_name?: string | null; subject: string | null; year_level: string | null; who: string | null; message: string | null;
   booked_start?: string | null; no_time?: boolean | null; unfinished_alerted_at?: string | null; unfinished_reminded_at?: string | null;
 };
 
@@ -28,7 +28,7 @@ export async function getRow(id: string): Promise<FreeRow | null> {
   return ((data ?? [])[0] as FreeRow | undefined) ?? null;
 }
 
-const info = (r: FreeRow) => ({ name: r.name, email: r.email, phone: r.phone, subject: r.subject || "", year: r.year_level || "", who: r.who || "", message: r.message || "" });
+const info = (r: FreeRow) => ({ name: r.name, email: r.email, phone: r.phone, preferredTutor: r.preferred_tutor_name, subject: r.subject || "", year: r.year_level || "", who: r.who || "", message: r.message || "" });
 
 // Emails the owner that someone left after step 1.
 export async function alertOwner(r: FreeRow): Promise<string | null> {
