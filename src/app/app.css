@@ -300,3 +300,54 @@
   .ui .td-grid { grid-template-columns: 1fr; }
   .ui .td-filters { border-radius: 22px; }
 }
+
+/* Compact dashboard layouts, shared by both portals. */
+.ui .cp { gap: 16px; padding-block: 16px 48px; font-size: 15px; overflow-wrap: anywhere; }
+.ui .cp :is(.cp-panel,.cp-main,.pt-top,.pt-card,.pt-form) { gap: 14px; }
+.ui .cp .cp-side { padding: 10px; }
+.ui .cp .cp-tab { font-size: 14px; padding: 9px; gap: 8px; }
+.ui .cp :is(.pt-card,.pt-score,.rowcard,.stat) { padding: 16px; border-radius: 16px; }
+.ui .cp :is(.cp-head h2,.pt-hi,.stat b) { font-size: 27px; }
+.ui .cp .pt-card h3 { font-size: 20px; }
+.ui .cp .pt-mini { grid-template-columns: minmax(0,1fr); }
+.ui .cp .pt-big { font-size: 46px; margin-top: 6px; }
+.ui .cp .scroll { overflow-x: auto; max-width: 100%; }
+.ui .cp .pt-stats b { font-size: 21px; }
+.ui .cp .pt-stats > div { padding: 10px; }
+.ui .cp :is(.pt-subjects,.pt-photo > div,.cp-panel,.cp-side,.pt-card,.rowcard > *,input,select) { min-width: 0; max-width: 100%; }
+.ui .cp .rowcard input[type=checkbox] { width: 20px; height: 20px; }
+@media (min-width: 961px) {
+  .ui .cp { grid-template-columns: 206px minmax(0,1fr); }
+}
+@media (max-width: 960px) {
+  .ui .cp { grid-template-columns: minmax(0,1fr); }
+  .ui .cp .cp-side { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+  .ui .cp .cp-side .btn { display: inline-flex; margin: 0; align-items: center; }
+  .ui .cp .cp-side form { display: flex !important; flex-wrap: wrap; }
+  .ui .cp .cp-tab, .ui .cp .btn { min-height: 42px; white-space: normal; }
+  .ui .cp .cp-tab .sub { white-space: normal; }
+  .ui .cp :is(.pt-top,.cols,.pt-two) { grid-template-columns: minmax(0,1fr); }
+  .ui .cp .rowcard .acts { min-width: 0 !important; width: 100%; }
+  .ui .cp .acts > * { min-width: 0; max-width: 100%; flex: 1 1 150px; }
+  .ui .cp :is(input,textarea,select) { font-size: 16px; }
+}
+@media (max-width: 600px) {
+  .ui .cp.wrap { width: calc(100% - 20px); padding-inline: 0; }
+  .ui .cp .cp-side { padding: 6px; }
+  .ui .cp .cp-tab { flex: 1 1 auto; justify-content: center; padding: 7px; }
+  .ui .cp .cp-tab svg { display: none; }
+  .ui .cp .cp-tab .count { margin: 0; }
+  .ui .cp .cp-panel .glass, .ui .cp .pt-card, .ui .cp .pt-score { padding: 12px !important; }
+  .ui .cp .stats, .ui .cp .pt-stats { gap: 7px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .ui .cp .stat b { font-size: 22px; }
+  .ui .cp .pt-row { grid-template-columns: auto minmax(0,1fr); gap: 6px 10px; }
+  .ui .cp .pt-row > :last-child { grid-column: 2; display: flex; flex-wrap: wrap; gap: 6px; }
+  .ui .cp .pt-subjects { padding: 10px; }
+  .ui .cp .pt-check { min-height: 42px; }
+  .ui .cp .pt-check input { flex-shrink: 0; }
+  .ui .cp .scroll table, .ui .cp .scroll tbody, .ui .cp .scroll tr { display: block; min-width: 0; width: 100%; }
+  .ui .cp .scroll thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .ui .cp .scroll tr { border-bottom: 1px solid var(--line); padding-block: 8px; }
+  .ui .cp .scroll td { display: block; white-space: normal; padding: 4px; border: 0; }
+  .ui .cp .scroll td:nth-child(3)::before { content: "Tutor · "; }
+}

@@ -1,3 +1,6 @@
+import { selections } from "@/lib/subjectmatch";
+import { notice } from "@/lib/notify";
+import { scoreValue } from "@/lib/scores";
 import { NextResponse } from "next/server";
 import { randomBytes } from "crypto";
 import { db } from "@/lib/supabase";
@@ -41,18 +44,16 @@ export async function POST(req: Request) {
   const photoRaw = str(body.photoUrl, 400);
   const photoPrefix = `${(process.env.SUPABASE_URL || "").replace(/\/+$/, "")}/storage/v1/object/public/site/tutors/`;
   const photoUrl = photoRaw && process.env.SUPABASE_URL && photoRaw.startsWith(photoPrefix) && !/[\s"'<>]/.test(photoRaw) ? photoRaw : "";
-  const ibRaw = str(body.ibScore, 3);
-  const subjects = str(body.subjects, 400)
-    .split(",")
-    .map((s) => s.trim().slice(0, 60))
-    .filter(Boolean)
-    .slice(0, 8);
+  const subjects = selections(body.subjects);
+  const ibScore = scoreValue(body.ibScore);
+  const atar = scoreValue(body.atar, true);
+  if (ibScore === undefined || atar === undefined) return NextResponse.json({ error: "Invalid IB score or ATAR." }, { status: 400 });
 
   if (!name || !EMAIL.test(email)) {
     return NextResponse.json({ error: "Enter your name and a valid email." }, { status: 400 });
   }
-  if (subjects.length === 0) {
-    return NextResponse.json({ error: "List at least one subject you can tutor." }, { status: 400 });
+  if (!subjects || subjects.length === 0) {
+    return NextResponse.json({ error: "Choose subjects with SL or HL. Specify AA or AI for maths." }, { status: 400 });
   }
   if (bio.length < 40) {
     return NextResponse.json({ error: "Write a short bio of at least a couple of sentences." }, { status: 400 });
@@ -62,15 +63,6 @@ export async function POST(req: Request) {
   }
   if (body.agree !== true) {
     return NextResponse.json({ error: "Please agree to the privacy policy." }, { status: 400 });
-  }
-
-  let ibScore: number | null = null;
-  if (ibRaw) {
-    const n = Number(ibRaw);
-    if (!Number.isFinite(n) || n < 24 || n > 45 || Math.abs(n * 4 - Math.round(n * 4)) > 1e-9) {
-      return NextResponse.json({ error: "IB score must be from 24 to 45 (decimals like 44.75 are fine), or left blank." }, { status: 400 });
-    }
-    ibScore = n;
   }
 
   // Basic flood limit: no more than 10 applications an hour across the whole site.
@@ -94,6 +86,7 @@ export async function POST(req: Request) {
         name,
         school: school || null,
         ib_score: ibScore,
+        atar_equivalent: atar,
         subjects,
         bio,
         rate_cents_per_hour: DEFAULT_RATE_CENTS,
@@ -116,5 +109,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Could not save your application." }, { status: 500 });
   }
 
+  await notice("New tutor application", [name, email, subjects.join(", "), "Review in Admin → Tutors."].join("\n"));
+  await notice("We received your ZIQ tutor application", "Hi " + name + ", thanks for applying. We’ll verify your details soon and email you when the check is complete.", email);
   return NextResponse.json({ ok: true });
 }

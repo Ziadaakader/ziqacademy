@@ -20,13 +20,19 @@ export async function POST(req: Request) {
   const signed = !!id && typeof b.sig === "string" && sigOk(id, b.sig);
   const since = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
   const q = db().from("free_requests").select("*").eq("email", email);
-  const { data: rows } = signed ? await q.eq("id", id).limit(1) : await q.gte("created_at", since).order("created_at", { ascending: false }).limit(1);
-  const row = rows && (rows[0] as { id: string; name: string; phone: string; subject: string | null; year_level: string | null; who: string | null; message: string | null; booked_start: string | null; no_time: boolean | null } | undefined);
-  if (!row || row.booked_start || row.no_time) return NextResponse.json({ ok: true });
+  const { data: rows, error: lookupError } = signed ? await q.eq("id", id).limit(1) : await q.gte("created_at", since).order("created_at", { ascending: false }).limit(1);
+  if (lookupError) return NextResponse.json({ error: "Enquiry lookup failed" }, { status: 503 });
+  const previous = rows?.[0];
+  // Keep the existing neutral response for ineligible or already handled requests.
+  if (!previous || previous.booked_start || previous.no_time) return NextResponse.json({ ok: true });
 
-  await db().from("free_requests").update({ no_time: true }).eq("id", row.id);
+  const { data: row, error } = await db().from("free_requests").update({ no_time: true })
+    .eq("id", previous.id).is("booked_start", null).or("no_time.is.null,no_time.eq.false").select("*").maybeSingle();
+  if (error || !row?.id || row.id !== previous.id) {
+    return NextResponse.json({ error: "Could not save the time request" }, { status: error ? 500 : 409 });
+  }
 
-  const info = { name: row.name, email, phone: row.phone, subject: row.subject || "", year: row.year_level || "", who: row.who || "", message: row.message || "" };
+  const info = { name: row.name, email, phone: row.phone, preferredTutor: row.preferred_tutor_name, subject: row.subject || "", year: row.year_level || "", who: row.who || "", message: row.message || "" };
   const owner = process.env.NOTIFY_EMAIL || process.env.NEXT_PUBLIC_CONTACT_EMAIL;
   if (owner) {
     const err = await sendEmail({ to: owner, replyTo: email, subject: `No time suited: ${row.name}. Please find them a time`, html: alertEmail({ ...info, noTime: true }) });

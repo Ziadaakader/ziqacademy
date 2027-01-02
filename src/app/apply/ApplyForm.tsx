@@ -1,10 +1,12 @@
 "use client";
 
+import { selections } from "@/lib/subjectmatch";
+import { scoreValue } from "@/lib/scores";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Chips, Field, Section } from "@/components/FormKit";
 
-const EMPTY = { name: "", email: "", school: "", ibScore: "", subjects: [] as string[], other: "", bio: "", photo: "", wwcc: "", agree: false };
+const EMPTY = { name: "", email: "", school: "", ibScore: "", atar: "", subjects: [] as string[], other: "", bio: "", photo: "", wwcc: "", agree: false };
 const DRAFT = "ziq-apply-draft-v1";
 
 export default function ApplyForm({ subjects = [] }: { subjects?: string[] }) {
@@ -47,7 +49,7 @@ export default function ApplyForm({ subjects = [] }: { subjects?: string[] }) {
       const raw = localStorage.getItem(DRAFT);
       if (raw) {
         const d = JSON.parse(raw);
-        if (d && d.v && (d.v.name || d.v.email)) { setV({ ...EMPTY, ...d.v, wwcc: "", agree: false }); setStep(Math.min(4, Number(d.step) || 1)); setMaxStep(Math.min(4, Number(d.maxStep) || 1)); setRestored(true); }
+        if (d && d.v && (d.v.name || d.v.email)) { setV({ ...EMPTY, ...d.v, subjects: d.v.subjects?.filter((s: string) => subjects.includes(s)) || [], wwcc: "", agree: false }); setStep(Math.min(4, Number(d.step) || 1)); setMaxStep(Math.min(4, Number(d.maxStep) || 1)); setRestored(true); }
       }
     } catch {}
     setReady(true);
@@ -66,13 +68,14 @@ export default function ApplyForm({ subjects = [] }: { subjects?: string[] }) {
   const err = {
     name: v.name.trim().length < 2 ? "Enter your full name." : "",
     email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email.trim()) ? "Enter a valid email address." : "",
-    score: score && !(Number(score) >= 0 && Number(score) <= 45) ? "Enter a score from 0 to 45, or leave it blank." : "",
-    subjects: allSubjects.length ? "" : "Choose at least one subject.",
+    score: scoreValue(score) === undefined ? "Enter 24–45 in quarter points." : "",
+    atar: scoreValue(v.atar, true) === undefined ? "Enter 0–99.95 with up to two decimal places." : "",
+    subjects: !allSubjects.length ? "Choose at least one subject." : selections(allSubjects) ? "" : "Use a recognised IB subject with SL or HL. Maths needs AA or AI. Contact ZIQ if a subject is missing.",
     bio: v.bio.trim().length < 40 ? `Write at least 40 characters (${v.bio.trim().length} so far).` : "",
     wwcc: v.wwcc.trim().length < 4 ? "Enter your card number." : "",
     agree: v.agree ? "" : "Tick the box to continue.",
   };
-  const ok = [true, !err.name && !err.email && !err.score, !err.subjects, !err.bio, !err.wwcc && !err.agree];
+  const ok = [true, !err.name && !err.email && !err.score && !err.atar, !err.subjects, !err.bio, !err.wwcc && !err.agree];
   const goto = (n: number) => {
     setTried(false);
     setStep(n);
@@ -90,7 +93,8 @@ export default function ApplyForm({ subjects = [] }: { subjects?: string[] }) {
     e.preventDefault();
     if (step < 4) { next(step); return; }
     setTried(true);
-    if (!ok[4]) return;
+    const invalid = ok.findIndex(valid => !valid);
+    if (invalid > 0) { if (invalid !== step) goto(invalid); return; }
     setBusy(true);
     setError("");
     const website = String(new FormData(e.currentTarget).get("website") ?? "");
@@ -98,7 +102,7 @@ export default function ApplyForm({ subjects = [] }: { subjects?: string[] }) {
       const res = await fetch("/api/apply", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: v.name.trim(), email: v.email.trim(), school: v.school.trim(), ibScore: score, subjects: allSubjects.join(", "), bio: v.bio.trim(), photoUrl: v.photo, wwccNumber: v.wwcc.trim(), agree: v.agree, website }),
+        body: JSON.stringify({ name: v.name.trim(), email: v.email.trim(), school: v.school.trim(), ibScore: score, atar: v.atar, subjects: allSubjects, bio: v.bio.trim(), photoUrl: v.photo, wwccNumber: v.wwcc.trim(), agree: v.agree, website }),
       });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error || "Could not send your application");
@@ -138,13 +142,14 @@ export default function ApplyForm({ subjects = [] }: { subjects?: string[] }) {
           <Field id="name" label="Full name" error={tried ? err.name : ""}><input id="name" value={v.name} onChange={(e) => set("name", e.target.value)} maxLength={80} autoComplete="name" /></Field>
           <Field id="email" label="Email" error={tried ? err.email : ""} hint="We email you here when your check is verified."><input id="email" type="email" value={v.email} onChange={(e) => set("email", e.target.value)} maxLength={200} autoComplete="email" /></Field>
           <Field id="school" label="School or university"><input id="school" value={v.school} onChange={(e) => set("school", e.target.value)} maxLength={120} /></Field>
+          <Field id="atar" label="Notional ATAR (optional)" error={tried ? err.atar : ""}><input id="atar" inputMode="decimal" value={v.atar} onChange={e => set("atar", e.target.value)} maxLength={5} /></Field>
           <Field id="ibScore" label="IB score out of 45" error={tried ? err.score : ""} hint="Leave blank if you don’t have one yet."><input id="ibScore" inputMode="decimal" value={v.ibScore} onChange={(e) => set("ibScore", e.target.value)} maxLength={5} /></Field>
         </div>
         <div className="fk-next"><button type="button" className="btn" onClick={() => next(1)}>Continue</button></div>
       </Section>
 
       <Section id="as2" n={2} title="Subjects you can tutor" state={sec(2)} summary={allSubjects.slice(0, 2).join(", ") + (allSubjects.length > 2 ? ` +${allSubjects.length - 2}` : "")} onEdit={() => goto(2)}>
-        {subjects.length > 0 && <Chips legend="Tap every subject you can teach" values={v.subjects} onToggle={toggle} options={subjects} />}
+        {subjects.length > 0 && <Chips legend="Choose the highest level you studied for each subject. HL also covers SL." values={v.subjects} onToggle={toggle} options={subjects} />}
         <Field id="other" label={subjects.length ? "Something else? (separate with commas)" : "Subjects, separated by commas"}><input id="other" value={v.other} onChange={(e) => set("other", e.target.value)} placeholder="IB Biology SL, IB Chemistry HL" maxLength={200} /></Field>
         {tried && err.subjects && <p className="fk-err" role="alert">{err.subjects}</p>}
         <div className="fk-next">

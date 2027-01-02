@@ -1,5 +1,6 @@
 "use client";
 
+import { ibLabel } from "@/lib/subjectmatch";
 import Rich from "@/components/Rich";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -76,13 +77,13 @@ export default function StoryHome({ c, ib, atar, email, phone, allowEmbed = fals
   const [hover, setHover] = useState(-1);
   const [copied, setCopied] = useState(false);
 
-  const subjects = c.subjects.slice(0, 10);
+  const subjects = c.subjects.slice(0, 10).map(s => ({ ...s, name: ibLabel(s.name) }));
   const NN = Math.max(1, subjects.length);
   const CAPS: Record<number, { t: string; s: string; left: boolean }> = { 1: c.caps[0], 2: c.caps[1], 3: c.caps[2], 4: c.caps[3] };
 
   const stagesA = [
     { id: "tutor", big: "Tutor", small: "", title: c.tutor.heading, text: c.tutor.bio, chips: [] as string[] },
-    { id: "ib", big: fmtNum(ib), small: c.labels.ib, title: "", text: c.tutor.school, chips: c.tutor.chips },
+    { id: "ib", big: fmtNum(ib), small: c.labels.ib, title: "", text: c.tutor.school, chips: c.tutor.chips.map(ibLabel) },
     { id: "atar", big: fmtNum(atar), small: c.labels.atar, title: "", text: "", chips: [] as string[] },
   ];
   const stagesB = c.steps.slice(0, 6).map((s, i) => ({ big: String(i + 1), small: "", title: s.title, text: s.text }));

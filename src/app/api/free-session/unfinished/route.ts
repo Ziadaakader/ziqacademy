@@ -27,8 +27,11 @@ export async function POST(req: Request) {
   const row = await latest();
   if (!open(row)) return NextResponse.json({ ok: true });
 
-  await db().from("free_requests").update({ unfinished_alerted_at: new Date().toISOString() }).eq("id", row.id);
-  const err = await alertOwner(row);
+  const { data: saved, error } = await db().from("free_requests").update({ unfinished_alerted_at: new Date().toISOString() })
+    .eq("id", row.id).is("booked_start", null).is("unfinished_alerted_at", null)
+    .or("no_time.is.null,no_time.eq.false").select("*").maybeSingle();
+  if (error || saved?.id !== row.id) return NextResponse.json({ error: "Enquiry changed" }, { status: error ? 500 : 409 });
+  const err = await alertOwner(saved as FreeRow);
   if (err) console.error("Unfinished alert not sent:", err);
   return NextResponse.json({ ok: true });
 }

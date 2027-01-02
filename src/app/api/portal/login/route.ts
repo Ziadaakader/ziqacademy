@@ -19,12 +19,12 @@ export async function POST(req: Request) {
   recent.set(email, Date.now());
 
   try {
-    const { data } = await db().from("tutor_private").select("tutor_id").ilike("email", email.replace(/[%_]/g, "")).limit(1).maybeSingle();
+    const { data } = await db().from("tutor_private").select("tutor_id,email").ilike("email", email.replace(/[\\%_]/g, "\\$&")).maybeSingle();
     const id = (data as { tutor_id: string } | null)?.tutor_id;
-    if (!id) return reply;
+    if (!id || data?.email?.toLowerCase() !== email) return reply;
     const { data: t } = await db().from("tutors").select("name").eq("id", id).maybeSingle();
     const link = `${portalOrigin()}/api/portal/verify?t=${encodeURIComponent(makeLinkToken(id))}`;
-    await sendEmail({ to: email, subject: "Your ZIQ tutor portal sign-in link", html: tutorSignInEmail({ name: (t as { name: string } | null)?.name || "", link }) });
+    await sendEmail({ to: data.email, subject: "Your ZIQ tutor portal sign-in link", html: tutorSignInEmail({ name: (t as { name: string } | null)?.name || "", link }) });
   } catch (e) {
     console.error("portal login failed", e);
   }
