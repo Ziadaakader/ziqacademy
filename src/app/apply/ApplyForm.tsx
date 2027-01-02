@@ -180,7 +180,7 @@ export default function ApplyForm({ courses = [] }: { courses?: Course[] }) {
       </Section>
 
       <Section id="as4" n={4} title="Working with Children Check" state={sec(4)} summary="" onEdit={() => goto(4)}>
-        <Field id="wwcc" label="Card number" error={tried ? err.wwcc : ""} hint="Only we see this. We check it on the Service Victoria status checker."><input id="wwcc" value={v.wwcc} onChange={(e) => set("wwcc", e.target.value)} maxLength={20} autoComplete="off" /></Field>
+        <Field id="wwcc" label="Card number" error={tried ? err.wwcc : ""} hint="Only we see this."><input id="wwcc" value={v.wwcc} onChange={(e) => set("wwcc", e.target.value)} maxLength={20} autoComplete="off" /></Field>
         {/* Honeypot: real people never see or fill this. */}
         <div style={{ position: "absolute", left: "-9999px" }} aria-hidden="true">
           <label htmlFor="website">Leave this empty<input id="website" name="website" tabIndex={-1} autoComplete="off" /></label>
