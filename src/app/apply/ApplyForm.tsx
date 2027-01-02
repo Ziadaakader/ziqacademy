@@ -143,7 +143,7 @@ export default function ApplyForm({ courses = [] }: { courses?: Course[] }) {
           <Field id="email" label="Email" error={tried ? err.email : ""} hint="We email you here when your check is verified."><input id="email" type="email" value={v.email} onChange={(e) => set("email", e.target.value)} maxLength={200} autoComplete="email" /></Field>
           <Field id="school" label="School or university"><input id="school" value={v.school} onChange={(e) => set("school", e.target.value)} maxLength={120} /></Field>
           <Field id="ibScore" label="IB score out of 45 (optional)" error={tried ? err.score : ""} hint="Leave blank if you don’t have one yet."><input id="ibScore" inputMode="decimal" value={v.ibScore} onChange={(e) => set("ibScore", e.target.value)} maxLength={5} /></Field>
-          <Field id="atar" label="Notional ATAR (optional)" error={tried ? err.atar : ""} hint="Only if you have one, for example 99.8."><input id="atar" inputMode="decimal" value={v.atar} onChange={(e) => set("atar", e.target.value)} maxLength={5} /></Field>
+          <Field id="atar" label="Notional ATAR (optional)" error={tried ? err.atar : ""} hint="Only if you have one, for example 99.95."><input id="atar" inputMode="decimal" value={v.atar} onChange={(e) => set("atar", e.target.value)} maxLength={5} /></Field>
         </div>
         <div className="fk-next"><button type="button" className="btn" onClick={() => next(1)}>Continue</button></div>
       </Section>
