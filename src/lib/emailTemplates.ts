@@ -70,7 +70,7 @@ function detailsPanel(title: string, rows: [string, string][]) {
     <tr><td style="padding:12px 20px 14px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${trs}</table></td></tr></table>`;
 }
 
-export type FreeRequest = { preferredTutor?: string | null; name: string; email: string; phone: string; subject: string; year: string; who: string; message: string; when?: string; noTime?: boolean; scheduling?: boolean };
+export type FreeRequest = { name: string; email: string; phone: string; subject: string; year: string; who: string; message: string; when?: string; noTime?: boolean };
 
 // What the student or parent receives.
 export function confirmationEmail(r: FreeRequest, faq: { q: string; a: string }[]) {
@@ -82,7 +82,7 @@ export function confirmationEmail(r: FreeRequest, faq: { q: string; a: string }[
         "Join at your time. We run 30 minutes, one-on-one.",
       ]
     : [
-        "Our team reviews your request and finds available times.",
+        "Your tutor reads your request and picks times that suit you.",
         "They contact you by email or phone with those times.",
         "You pick one and we run your free 30-minute session online.",
       ])
@@ -97,14 +97,13 @@ export function confirmationEmail(r: FreeRequest, faq: { q: string; a: string }[
     pad(h1(r.when ? `You’re booked, ${esc(first)}.` : `You’re in, ${esc(first)}.`), 30) +
     pad(p(r.when
       ? `Your free session with ZIQ Academy is on <b>${esc(r.when)}</b> (Melbourne time). You can reschedule or cancel from the Cal.com invite.`
-      : `Thanks for asking for a free session with ZIQ Academy. <b>Our team will contact you with times for the session.</b> You don’t need to do anything else right now.`), 14) +
+      : `Thanks for asking for a free session with ZIQ Academy. <b>Your tutor will contact you with times for the session.</b> You don’t need to do anything else right now.`), 14) +
     pad(detailsPanel(r.when ? "Your booking" : "Your request", [
       ...(r.when ? [["Session time", esc(r.when)] as [string, string]] : []),
       ["Name", esc(r.name)],
       ["Phone", esc(r.phone)],
       ["Email", esc(r.email)],
       ["Subject", esc(r.subject)],
-      ...(r.preferredTutor ? [["Tutor preference", esc(r.preferredTutor) + " (subject to availability)"] as [string, string]] : []),
       ["Year level", esc(r.year)],
     ]), 22) +
     pad(h2("What happens next"), 28) +
@@ -116,7 +115,7 @@ export function confirmationEmail(r: FreeRequest, faq: { q: string; a: string }[
     `<tr><td style="height:26px;line-height:26px;font-size:1px;">&nbsp;</td></tr>`;
 
   return shell({
-    preheader: r.when ? `Your free session is booked for ${r.when}.` : "Our team will contact you with times for your free session.",
+    preheader: r.when ? `Your free session is booked for ${r.when}.` : "Your tutor will contact you with times for your free session.",
     body,
     footer: `ZIQ Academy · IB tutoring for Year 11 and 12, online across Australia<br>You got this email because someone asked for a free session using this address. If that wasn’t you, you can ignore it. <a href="${siteUrl()}/privacy" style="color:${BLUE};">Privacy policy</a>`,
   });
@@ -131,9 +130,7 @@ export function alertEmail(r: FreeRequest) {
       ? `<b>${esc(r.name)}</b> (${esc(r.who || "student")}) picked a time: <b>${esc(r.when)}</b>. It is in your calendar.`
       : r.noTime
         ? `<b>${esc(r.name)}</b> (${esc(r.who || "student")}) looked at your calendar and none of the times suit them. Contact them to find a time.`
-        : r.scheduling
-          ? `<b>${esc(r.name)}</b> submitted the free session form. A separate calendar email will confirm a time.`
-          : `<b>${esc(r.name)}</b> (${esc(r.who || "student")}) wants a free session. Reply with times that suit them.`), 14) +
+        : `<b>${esc(r.name)}</b> (${esc(r.who || "student")}) wants a free session. Reply with times that suit them.`), 14) +
     pad(detailsPanel("Their details", [
       ...(r.when ? [["Session time", esc(r.when)] as [string, string]] : []),
       ["Name", esc(r.name)],
@@ -141,7 +138,6 @@ export function alertEmail(r: FreeRequest) {
       ["Email", `<a href="mailto:${esc(r.email)}" style="color:${BLUE};text-decoration:none;">${esc(r.email)}</a>`],
       ["Who", esc(r.who)],
       ["Subject", esc(r.subject)],
-      ...(r.preferredTutor ? [["Tutor preference", esc(r.preferredTutor) + " (subject to availability)"] as [string, string]] : []),
       ["Year level", esc(r.year)],
     ]), 22) +
     (r.message
@@ -302,7 +298,6 @@ export function unfinishedAlertEmail(r: FreeRequest & { remindUrl: string }) {
       ["Email", `<a href="mailto:${esc(r.email)}" style="color:${BLUE};text-decoration:none;">${esc(r.email)}</a>`],
       ["Who", esc(r.who)],
       ["Subject", esc(r.subject)],
-      ...(r.preferredTutor ? [["Tutor preference", esc(r.preferredTutor) + " (subject to availability)"] as [string, string]] : []),
       ["Year level", esc(r.year)],
     ]), 22) +
     pad(`<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="padding-right:10px;">${button(esc(r.remindUrl), "Send them a reminder")}</td><td>${button(`${siteUrl()}/admin`, "Open admin", NAVY)}</td></tr></table>`, 26) +

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { TrialPreference } from "@/lib/trial";
 import Link from "next/link";
 import { Chips, Field, ParentIcon, Section, StudentIcon, Tiles } from "@/components/FormKit";
 
@@ -13,8 +12,8 @@ function calUrl(link: string, p: { name: string; email: string; notes: string })
   return `https://cal.com/${l}?${q.toString()}`;
 }
 
-export default function FreeForm({ subjects, preference, calLink = "" }: { preference: TrialPreference | null; subjects: string[]; calLink?: string }) {
-  const [noTime, setNoTime] = useState<"idle" | "sending" | "sent" | "failed">("idle");
+export default function FreeForm({ subjects, calLink = "" }: { subjects: string[]; calLink?: string }) {
+  const [noTime, setNoTime] = useState<"idle" | "sending" | "sent">("idle");
   const [picked, setPicked] = useState({ name: "", email: "", notes: "" });
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [error, setError] = useState("");
@@ -27,13 +26,13 @@ export default function FreeForm({ subjects, preference, calLink = "" }: { prefe
   const [tried, setTried] = useState(false);
   const [restored, setRestored] = useState(false);
   const [ready, setReady] = useState(false);
-  const DRAFT = preference ? "ziq-trial-" + preference.id + "-" + preference.subject : "ziq-free-draft-v1";
+  const DRAFT = "ziq-free-draft-v1";
   useEffect(() => {
     try {
       const raw = localStorage.getItem(DRAFT);
       if (raw) {
         const d = JSON.parse(raw);
-        if (d && d.v && (d.v.who || d.v.first || d.v.email)) { setV({ ...EMPTY, ...d.v, subjects: d.v.subjects?.filter((s: string) => subjects.includes(s)) || [] }); setStep(Math.min(4, Number(d.step) || 1)); setMaxStep(Math.min(4, Number(d.maxStep) || 1)); setRestored(true); }
+        if (d && d.v && (d.v.who || d.v.first || d.v.email)) { setV({ ...EMPTY, ...d.v }); setStep(Math.min(4, Number(d.step) || 1)); setMaxStep(Math.min(4, Number(d.maxStep) || 1)); setRestored(true); }
       }
     } catch {}
     setReady(true);
@@ -89,19 +88,18 @@ export default function FreeForm({ subjects, preference, calLink = "" }: { prefe
     setError("");
     setState("sending");
     const name = `${v.first.trim()} ${v.last.trim()}`.trim();
-    const selected = preference ? [preference.subject] : v.subjects;
-    const subject = selected.join(", ");
+    const subject = (v.subjects.length ? v.subjects.join(", ") : "").slice(0, 120);
     const message = [isParent && v.student.trim() ? `Student: ${v.student.trim()}` : "", v.message.trim()].filter(Boolean).join("\n");
     const website = String(new FormData(e.currentTarget).get("website") ?? "");
     try {
       const res = await fetch("/api/free-session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ who: v.who, name, email: v.email.trim(), phone: v.phone.trim(), tutorId: preference?.id, subjects: selected, year: v.year, message, website }),
+        body: JSON.stringify({ who: v.who, name, email: v.email.trim(), phone: v.phone.trim(), subject, year: v.year, message, website }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) { setError(data.error || "Something went wrong. Please try again."); setState("idle"); return; }
-      setPicked({ name, email: v.email.trim(), notes: [preference && "Tutor preference (subject to availability): " + preference.name, subject, v.year, message].filter(Boolean).join(" | ") });
+      setPicked({ name, email: v.email.trim(), notes: [subject, v.year, message].filter(Boolean).join(" | ") });
       try { localStorage.removeItem(DRAFT); } catch {}
       setState("done");
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -112,20 +110,18 @@ export default function FreeForm({ subjects, preference, calLink = "" }: { prefe
   }
 
   const embed = state === "done" ? calUrl(calLink, picked) : "";
-  const preferenceNote = preference && <p>Requested {preference.name} for {preference.subject}. Tutor availability is confirmed separately.</p>;
   if (state === "done" && embed) {
     return (
       <div role="status" className="page-in" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <div className="steps" aria-label="Progress"><span className=""><i>✓</i>Your details</span><hr /><span className="on"><i>2</i>Pick a time</span></div>
         <h2 style={{ fontSize: 28 }}>Pick a time</h2>
         <p style={{ margin: 0, lineHeight: 1.6 }}>
-          Thanks {picked.name.split(/\s+/)[0]}, your details are saved. Choose a time for your session. The calendar confirms a time only.
+          Thanks {picked.name.split(/\s+/)[0]}, your details are saved. Choose a time that suits you and it goes straight into your tutor&apos;s calendar.
         </p>
-        {preferenceNote}
         <iframe title="Pick a time" src={embed} style={{ width: "100%", height: 720, border: "1px solid var(--line)", borderRadius: 16, background: "transparent" }} />
         {noTime === "sent" ? (
           <div role="status" style={{ padding: 16, border: "1px solid var(--line)", borderRadius: 12, lineHeight: 1.6 }}>
-            <b>Got it.</b> Our team will contact you to find a time.
+            <b>Got it.</b> Your tutor will contact you by email or phone to find a time that suits you. We&apos;ve sent you an email too.
           </div>
         ) : (
           <button
@@ -134,13 +130,11 @@ export default function FreeForm({ subjects, preference, calLink = "" }: { prefe
             disabled={noTime === "sending"}
             onClick={async () => {
               setNoTime("sending");
-              try {
-                const response = await fetch("/api/free-session/no-time", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: picked.email }) });
-                setNoTime(response.ok ? "sent" : "failed");
-              } catch { setNoTime("failed"); }
+              try { await fetch("/api/free-session/no-time", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: picked.email }) }); } catch {}
+              setNoTime("sent");
             }}
           >
-            {noTime === "sending" ? "Sending..." : noTime === "failed" ? "Couldn’t save. Try again" : "None of these times suit me"}
+            {noTime === "sending" ? "Sending..." : "None of these times suit me"}
           </button>
         )}
         <div><Link href="/" className="btn">Back to the site</Link></div>
@@ -150,10 +144,9 @@ export default function FreeForm({ subjects, preference, calLink = "" }: { prefe
   if (state === "done") {
     return (
       <div role="status" style={{ display: "flex", flexDirection: "column", gap: 12, padding: 24, border: "1px solid var(--line)", borderRadius: 16 }}>
-        <h2 style={{ fontSize: 28 }}>Request received</h2>
-        {preferenceNote}
+        <h2 style={{ fontSize: 28 }}>You’re booked in</h2>
         <p style={{ margin: 0, lineHeight: 1.6 }}>
-          Thanks. Our team will contact you by email or phone to arrange a time.
+          Thanks. Your tutor will contact you with times for the session, by email or phone.
         </p>
         <div><Link href="/" className="btn">Back to the site</Link></div>
       </div>
@@ -165,12 +158,6 @@ export default function FreeForm({ subjects, preference, calLink = "" }: { prefe
   return (
     <form onSubmit={submit} className="fk" noValidate>
       {stepsBar}
-      {preference && <div className="fk-banner">
-        <div><b>Preferred tutor · {preference.name}</b> {preference.subject}
-          <p>We’ll check availability. Choosing a time does not guarantee a particular tutor.</p>
-          <a href="/book/free">Switch to a general enquiry</a>
-        </div>
-      </div>}
       {restored && (
         <div className="fk-banner" role="status">
           <span aria-hidden="true">✓</span>
@@ -208,13 +195,12 @@ export default function FreeForm({ subjects, preference, calLink = "" }: { prefe
         </div>
       </Section>
 
-      <Section id="fs3" n={3} title="Year and subject" state={sec(3)} summary={[v.year, preference?.subject ?? v.subjects.join(", ")].filter(Boolean).join(" · ")} onEdit={() => goto(3)}>
+      <Section id="fs3" n={3} title="Year and subject" state={sec(3)} summary={[v.year, v.subjects.join(", ")].filter(Boolean).join(" · ")} onEdit={() => goto(3)}>
         <Tiles big name="year" legend="Which year level?" value={v.year} onChange={(x) => set("year", x)} options={[
           { value: "Year 11", label: "11", sub: "Year 11 IB" },
           { value: "Year 12", label: "12", sub: "Year 12 IB" },
         ]} />
-        {preference ? <p>{preference.subject} · <a href="/tutors">Change tutor or subject</a></p> :
-          <Chips legend="Which subjects?" hint="Tap as many as you like. Not sure yet? Skip this." values={v.subjects} onToggle={toggleSubject} options={subjects} />}
+        <Chips legend="Which subjects?" hint="Tap as many as you like. Not sure yet? Skip this." values={v.subjects} onToggle={toggleSubject} options={subjects} />
         <div className="fk-next">
           <button type="button" className="btn" onClick={() => { setTried(true); if (v.year) goto(4); }}>Continue</button>
           <button type="button" className="btn quiet" onClick={() => goto(2)}>Back</button>

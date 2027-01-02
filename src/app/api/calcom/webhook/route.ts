@@ -47,18 +47,14 @@ export async function POST(req: Request) {
   if (!start || isNaN(start.getTime())) return NextResponse.json({ ok: true });
 
   // Attach the time to the person's request (the form they filled in just before). Make a new row if they booked directly.
-  const { data: rows, error: lookupError } = await db().from("free_requests").select("id")
-    .eq("email", email).order("created_at", { ascending: false }).limit(1);
-  if (lookupError || !Array.isArray(rows)) return NextResponse.json({ error: "Enquiry lookup failed" }, { status: 503 });
-  const previous = rows[0]?.id;
-  const write = previous
-    ? db().from("free_requests").update({ booked_start: start.toISOString() }).eq("id", previous).eq("email", email)
-    : db().from("free_requests").insert({
-        name: att?.name || email, email, phone: att?.phoneNumber || "-", message: pl.additionalNotes || null, booked_start: start.toISOString(),
-      });
-  const { data: row, error } = await write.select("*").maybeSingle();
-  if (error || !row?.id || (previous && row.id !== previous)) {
-    return NextResponse.json({ error: "Could not attach the booking time" }, { status: error ? 500 : 409 });
+  const { data: rows } = await db().from("free_requests").select("*").eq("email", email).order("created_at", { ascending: false }).limit(1);
+  const row = (rows && rows[0]) as { id: string; name: string; phone: string; subject: string | null; year_level: string | null; who: string | null; message: string | null } | undefined;
+  if (row) {
+    await db().from("free_requests").update({ booked_start: start.toISOString() }).eq("id", row.id);
+  } else {
+    await db().from("free_requests").insert({
+      name: att?.name || email, email, phone: att?.phoneNumber || "-", message: pl.additionalNotes || null, booked_start: start.toISOString(),
+    });
   }
 
   const when = start.toLocaleString("en-AU", { timeZone: "Australia/Melbourne", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
@@ -69,7 +65,7 @@ export async function POST(req: Request) {
       subject: `${event === "BOOKING_RESCHEDULED" ? "Rescheduled" : "Booked"}: ${row?.name || att?.name || email}, ${when}`,
       html: alertEmail({
         name: row?.name || att?.name || email, email, phone: row?.phone || att?.phoneNumber || "",
-        preferredTutor: row?.preferred_tutor_name, subject: row?.subject || "", year: row?.year_level || "", who: row?.who || "", message: row?.message || "", when,
+        subject: row?.subject || "", year: row?.year_level || "", who: row?.who || "", message: row?.message || "", when,
       }),
     });
     if (err) console.error("Booking alert not sent:", err);
@@ -78,7 +74,7 @@ export async function POST(req: Request) {
   if (process.env.FROM_EMAIL) {
     const info = {
       name: row?.name || att?.name || email, email, phone: row?.phone || att?.phoneNumber || "",
-      preferredTutor: row?.preferred_tutor_name, subject: row?.subject || "", year: row?.year_level || "", who: row?.who || "", message: row?.message || "", when,
+      subject: row?.subject || "", year: row?.year_level || "", who: row?.who || "", message: row?.message || "", when,
     };
     const content = await getContent("published").catch(() => null);
     const err = await sendEmail({

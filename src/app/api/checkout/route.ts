@@ -1,5 +1,3 @@
-import { qualified, teachesSubject } from "@/lib/subjectmatch";
-import { notice } from "@/lib/notify";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/supabase";
 import { stripe, siteUrl } from "@/lib/stripe";
@@ -11,7 +9,7 @@ const MINUTES = [30, 60, 90];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(req: Request) {
-  let body: { subject?: unknown; tutorId?: unknown; minutes?: unknown; name?: unknown; email?: unknown };
+  let body: { tutorId?: unknown; minutes?: unknown; name?: unknown; email?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -30,7 +28,7 @@ export async function POST(req: Request) {
   // The price always comes from the database, never from the browser.
   const { data: tutor } = await db()
     .from("tutors")
-    .select("id, name, subjects, rate_cents_per_hour")
+    .select("id, name, rate_cents_per_hour")
     .eq("id", tutorId)
     .eq("visible", true)
     .eq("wwcc_status", "verified")
@@ -38,15 +36,11 @@ export async function POST(req: Request) {
 
   if (!tutor) return NextResponse.json({ error: "Tutor not available." }, { status: 404 });
 
-  const subject = typeof body.subject === "string" && qualified(body.subject);
-  if (!subject || !teachesSubject(tutor.subjects, subject)) {
-    return NextResponse.json({ error: "Choose an available subject and level." }, { status: 400 });
-  }
   const amount = priceFor(tutor.rate_cents_per_hour, minutes);
 
   const { data: booking, error: bookingError } = await db()
     .from("bookings")
-    .insert({ subject, tutor_id: tutor.id, student_name: name, student_email: email, minutes, amount_cents: amount })
+    .insert({ tutor_id: tutor.id, student_name: name, student_email: email, minutes, amount_cents: amount })
     .select("id")
     .single();
 
@@ -54,7 +48,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Could not create the booking." }, { status: 500 });
   }
 
-  await notice("New lesson request · payment pending", [name, email, tutor.name, subject, minutes + " minutes", booking.id].join("\n"));
   try {
     const session = await stripe().checkout.sessions.create({
       mode: "payment",
@@ -65,7 +58,7 @@ export async function POST(req: Request) {
           price_data: {
             currency: "aud",
             unit_amount: amount,
-            product_data: { name: `${minutes}-minute ${subject} tutoring lesson with ${tutor.name}` },
+            product_data: { name: `${minutes}-minute IB tutoring lesson with ${tutor.name}` },
           },
         },
       ],

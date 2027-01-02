@@ -28,7 +28,7 @@ export default async function PickPage({ searchParams }: { searchParams: { id?: 
             <div><Link href="/" className="btn">Back to the site</Link></div>
           </>
         ) : (
-          <PickTime preferredTutor={row.preferred_tutor_name} subject={row.subject} calLink={calLink} name={row.name} email={row.email} id={row.id} sig={sig} />
+          <PickTime calLink={calLink} name={row.name} email={row.email} id={row.id} sig={sig} />
         )}
       </main>
     </div>

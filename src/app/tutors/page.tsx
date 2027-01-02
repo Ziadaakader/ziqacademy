@@ -1,4 +1,3 @@
-import { subjectOptions, ibLabel, teachesSubject, bookable } from "@/lib/subjectmatch";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Backdrop from "@/components/Backdrop";
@@ -6,6 +5,7 @@ import { db, PUBLIC_TUTOR_COLUMNS, Tutor } from "@/lib/supabase";
 import { dollars, initials, priceFor } from "@/lib/format";
 import { getContent } from "@/lib/content";
 import { fmtNum } from "@/lib/cms";
+import { teachesSubject } from "@/lib/subjectmatch";
 
 export const metadata: Metadata = {
   title: "IB tutors",
@@ -25,10 +25,9 @@ export default async function Tutors({ searchParams }: { searchParams: Search })
   } catch { failed = true; }
 
   let subjectNames: string[] = [];
-  try { subjectNames = subjectOptions((await getContent("published")).subjects.map(s => s.name)); } catch {}
+  try { subjectNames = (await getContent("published")).subjects.map((s) => s.name).filter(Boolean); } catch {}
 
-  subjectNames = Array.from(new Set([...subjectNames, ...all.flatMap(t => bookable(t.subjects))]));
-  const subject = typeof searchParams.subject === "string" && searchParams.subject ? ibLabel(searchParams.subject) : "";
+  const subject = subjectNames.includes(searchParams.subject || "") ? (searchParams.subject as string) : "";
   const mode = searchParams.mode === "online" || searchParams.mode === "inperson" ? searchParams.mode : "";
   const list = all.filter((t) => (!subject || teachesSubject(t.subjects, subject)) && (mode !== "online" || t.offers_online) && (mode !== "inperson" || !!t.areas));
   const q = (o: Search) => { const p = new URLSearchParams(); if (o.subject) p.set("subject", o.subject); if (o.mode) p.set("mode", o.mode); const s = p.toString(); return "/tutors" + (s ? "?" + s : ""); };
@@ -102,7 +101,7 @@ export default async function Tutors({ searchParams }: { searchParams: Search })
                   </div>
                   <div className="td-id">
                     <div className="td-name"><h3>{t.name}</h3><span className="td-ok" title="Working with Children Check verified">✔ WWCC</span></div>
-                    {(t.ib_score != null || t.atar_equivalent != null) && <div className="td-score">{t.ib_score != null ? "IB " + fmtNum(t.ib_score) : ""}{t.atar_equivalent != null ? ` Notional ATAR ${fmtNum(t.atar_equivalent)}` : ""}</div>}
+                    {t.ib_score != null && <div className="td-score">IB {fmtNum(t.ib_score)}{t.atar_equivalent != null ? ` · Notional ATAR ${fmtNum(t.atar_equivalent)}` : ""}</div>}
                     <span className="td-price">{dollars(t.rate_cents_per_hour)}/hr</span>
                     <div className="td-free">Free 30-min trial lesson</div>
                   </div>
@@ -113,7 +112,7 @@ export default async function Tutors({ searchParams }: { searchParams: Search })
                 </div>
                 {t.headline && <p className="td-line">{t.headline}</p>}
                 <dl className="td-facts">
-                  <div><dt>Subjects</dt><dd>{t.subjects.map(ibLabel).slice(0, 4).join(", ")}{t.subjects.length > 4 ? ` +${t.subjects.length - 4} more` : ""}</dd></div>
+                  <div><dt>Subjects</dt><dd>{t.subjects.slice(0, 4).join(", ")}{t.subjects.length > 4 ? ` +${t.subjects.length - 4} more` : ""}</dd></div>
                   {t.school && <div><dt>School</dt><dd>{t.school}</dd></div>}
                   <div><dt>Lessons</dt><dd>{[t.offers_online ? "Online" : "", t.areas ? `In person: ${t.areas}` : ""].filter(Boolean).join(" · ") || "Online"}</dd></div>
                   <div><dt>From</dt><dd>{dollars(priceFor(t.rate_cents_per_hour, 30))} / 30 min</dd></div>
