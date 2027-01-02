@@ -28,3 +28,10 @@ export async function sendEmail(opts: { to: string; subject: string; html: strin
 
 export const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+// Never include login tokens, WWCC details or uploaded files in form alerts.
+export async function notice(subject: string, message: string, to = process.env.NOTIFY_EMAIL || process.env.NEXT_PUBLIC_CONTACT_EMAIL) {
+  if (!to) return console.error("Missing notification recipient", subject);
+  const error = await sendEmail({ to, subject, html: "<p>" + esc(message).replace(/\n/g, "<br>") + "</p>" });
+  if (error) console.error("Delivery failed", subject, error);
+}

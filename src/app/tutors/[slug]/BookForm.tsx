@@ -4,7 +4,8 @@ import { useState } from "react";
 import { dollars, priceFor } from "@/lib/format";
 import { Field, Tiles } from "@/components/FormKit";
 
-export default function BookForm({ tutorId, rateCentsPerHour }: { tutorId: string; rateCentsPerHour: number }) {
+export default function BookForm({ subjects, tutorId, rateCentsPerHour }: { subjects: string[]; tutorId: string; rateCentsPerHour: number }) {
+  const [subject, setSubject] = useState("");
   const [minutes, setMinutes] = useState(0);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -20,7 +21,7 @@ export default function BookForm({ tutorId, rateCentsPerHour }: { tutorId: strin
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tutorId, minutes, name, email }),
+        body: JSON.stringify({ tutorId, subject, minutes, name, email }),
       });
       const body = await res.json();
       if (!res.ok || !body.url) throw new Error(body.error || "Could not start checkout");
@@ -41,11 +42,17 @@ export default function BookForm({ tutorId, rateCentsPerHour }: { tutorId: strin
       ]} />
       {minutes !== 0 && (
         <>
+          <Field id="subject" label="Subject and level">
+            <select id="subject" required value={subject} onChange={e => setSubject(e.target.value)}>
+              <option value="">{subjects.length ? "Choose a subject" : "No confirmed levels yet"}</option>
+              {subjects.map(s => <option key={s}>{s}</option>)}
+            </select>
+          </Field>
           <Field id="name" label="Student name"><input id="name" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} /></Field>
           <Field id="email" label="Email" hint="Your receipt and booking details go here."><input id="email" type="email" required maxLength={200} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         </>
       )}
-      <button className="btn" type="submit" disabled={busy}>
+      <button className="btn" type="submit" disabled={busy || (minutes !== 0 && !subjects.length)}>
         {minutes === 0 ? "Book your free trial" : busy ? "Opening checkout…" : `Pay ${dollars(priceFor(rateCentsPerHour, minutes))} with Stripe`}
       </button>
       {error && <div className="error" role="alert">{error}</div>}

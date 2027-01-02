@@ -32,7 +32,7 @@ export default function FreeForm({ subjects, calLink = "" }: { subjects: string[
       const raw = localStorage.getItem(DRAFT);
       if (raw) {
         const d = JSON.parse(raw);
-        if (d && d.v && (d.v.who || d.v.first || d.v.email)) { setV({ ...EMPTY, ...d.v }); setStep(Math.min(4, Number(d.step) || 1)); setMaxStep(Math.min(4, Number(d.maxStep) || 1)); setRestored(true); }
+        if (d && d.v && (d.v.who || d.v.first || d.v.email)) { setV({ ...EMPTY, ...d.v, subjects: d.v.subjects?.filter((s: string) => subjects.includes(s)) || [] }); setStep(Math.min(4, Number(d.step) || 1)); setMaxStep(Math.min(4, Number(d.maxStep) || 1)); setRestored(true); }
       }
     } catch {}
     setReady(true);
@@ -88,14 +88,14 @@ export default function FreeForm({ subjects, calLink = "" }: { subjects: string[
     setError("");
     setState("sending");
     const name = `${v.first.trim()} ${v.last.trim()}`.trim();
-    const subject = (v.subjects.length ? v.subjects.join(", ") : "").slice(0, 120);
+    const subject = (v.subjects.length ? v.subjects.join(", ") : "");
     const message = [isParent && v.student.trim() ? `Student: ${v.student.trim()}` : "", v.message.trim()].filter(Boolean).join("\n");
     const website = String(new FormData(e.currentTarget).get("website") ?? "");
     try {
       const res = await fetch("/api/free-session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ who: v.who, name, email: v.email.trim(), phone: v.phone.trim(), subject, year: v.year, message, website }),
+        body: JSON.stringify({ who: v.who, name, email: v.email.trim(), phone: v.phone.trim(), subjects: v.subjects, year: v.year, message, website }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) { setError(data.error || "Something went wrong. Please try again."); setState("idle"); return; }

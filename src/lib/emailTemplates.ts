@@ -70,7 +70,7 @@ function detailsPanel(title: string, rows: [string, string][]) {
     <tr><td style="padding:12px 20px 14px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${trs}</table></td></tr></table>`;
 }
 
-export type FreeRequest = { name: string; email: string; phone: string; subject: string; year: string; who: string; message: string; when?: string; noTime?: boolean };
+export type FreeRequest = { name: string; email: string; phone: string; subject: string; year: string; who: string; message: string; when?: string; noTime?: boolean; scheduling?: boolean };
 
 // What the student or parent receives.
 export function confirmationEmail(r: FreeRequest, faq: { q: string; a: string }[]) {
@@ -130,7 +130,9 @@ export function alertEmail(r: FreeRequest) {
       ? `<b>${esc(r.name)}</b> (${esc(r.who || "student")}) picked a time: <b>${esc(r.when)}</b>. It is in your calendar.`
       : r.noTime
         ? `<b>${esc(r.name)}</b> (${esc(r.who || "student")}) looked at your calendar and none of the times suit them. Contact them to find a time.`
-        : `<b>${esc(r.name)}</b> (${esc(r.who || "student")}) wants a free session. Reply with times that suit them.`), 14) +
+        : r.scheduling
+          ? `<b>${esc(r.name)}</b> submitted the free session form. A separate calendar email will confirm a time.`
+          : `<b>${esc(r.name)}</b> (${esc(r.who || "student")}) wants a free session. Reply with times that suit them.`), 14) +
     pad(detailsPanel("Their details", [
       ...(r.when ? [["Session time", esc(r.when)] as [string, string]] : []),
       ["Name", esc(r.name)],

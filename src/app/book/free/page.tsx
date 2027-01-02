@@ -1,3 +1,4 @@
+import { subjectOptions } from "@/lib/subjectmatch";
 import type { Metadata } from "next";
 import { getContent } from "@/lib/content";
 import Backdrop from "@/components/Backdrop";
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export default async function FreePage() {
   const c = await getContent("published");
-  const subjects = c.subjects.map((s) => s.name).filter(Boolean);
+  const subjects = subjectOptions(c.subjects.map(s => s.name));
   return (
     <div className="ui">
     <Backdrop />

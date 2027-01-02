@@ -1,5 +1,6 @@
 "use client";
 
+import { ibLabel } from "@/lib/subjectmatch";
 import Rich from "@/components/Rich";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -48,7 +49,7 @@ export default function HomeView({ initial, email, phone, preview }: { initial: 
           <div className="wrap section">
             <div className="split">
               <div className="split-copy">
-                <div className="eyebrow rv">Worked in session · Maths AA SL</div>
+                <div className="eyebrow rv">Worked in session · IB Maths AA SL</div>
                 <h2 className="rv" style={d(1)}>Every step said out loud.</h2>
                 <div className="worked-lines rv" style={d(2)}>
                   <div>f(x) = x³ − 6x</div>
@@ -76,7 +77,7 @@ export default function HomeView({ initial, email, phone, preview }: { initial: 
               {c.subjects.map((s, i) => (
                 <div className="subject glow rv" key={i} style={d(i)}>
                   <div className="eyebrow">{s.tag}</div>
-                  <h3>{s.name}</h3>
+                  <h3>{ibLabel(s.name)}</h3>
                   <p>{s.text}</p>
                 </div>
               ))}
@@ -109,7 +110,7 @@ export default function HomeView({ initial, email, phone, preview }: { initial: 
                 </div>
               </div>
               <div className="chips rv" style={d(4)}>
-                {c.tutor.chips.map((chip, i) => <span className="chip" key={i}>{chip}</span>)}
+                {c.tutor.chips.map((chip, i) => <span className="chip" key={i}>{ibLabel(chip)}</span>)}
               </div>
               <div className="rv" style={d(5)}><Link href="/tutors/ziad" className="btn">View profile and book</Link></div>
             </div>

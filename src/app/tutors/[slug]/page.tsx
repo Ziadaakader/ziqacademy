@@ -1,3 +1,4 @@
+import { ibLabel, bookable } from "@/lib/subjectmatch";
 import { fmtNum } from "@/lib/cms";
 import Backdrop from "@/components/Backdrop";
 import { notFound } from "next/navigation";
@@ -42,7 +43,7 @@ export default async function TutorPage({ params }: { params: { slug: string } }
           {t.school && <span className="chip score">{t.school}</span>}
         </div>
         <div className="chips">
-          {t.subjects.map((s) => (
+          {t.subjects.map(ibLabel).map((s) => (
             <span className="chip" key={s}>{s}</span>
           ))}
         </div>
@@ -56,7 +57,7 @@ export default async function TutorPage({ params }: { params: { slug: string } }
       <div className="card glassy" style={{ flex: "0 1 380px", width: "100%" }}>
         <h2 style={{ fontSize: 26 }}>Book a lesson</h2>
         <div className="muted" style={{ fontSize: 15 }}>{dollars(t.rate_cents_per_hour)} per hour</div>
-        <BookForm tutorId={t.id} rateCentsPerHour={t.rate_cents_per_hour} />
+        <BookForm subjects={bookable(t.subjects)} tutorId={t.id} rateCentsPerHour={t.rate_cents_per_hour} />
       </div>
     </main>
     </div>

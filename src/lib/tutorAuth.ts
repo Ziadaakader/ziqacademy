@@ -1,3 +1,4 @@
+import { isAdmin } from "@/lib/admin";
 import { createHmac, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
 import { db } from "@/lib/supabase";
@@ -35,13 +36,15 @@ export const makeSessionToken = (tutorId: string) => make("session", tutorId, SE
 export const tutorIdFromLink = (t: string | null) => read("link", t);
 
 export function currentTutorId(): string | null {
+  // Host-only admin cookie plus a server-configured profile. No client identity overrides.
+  if (isAdmin() && process.env.ADMIN_TUTOR_ID) return process.env.ADMIN_TUTOR_ID;
   return read("session", cookies().get(TUTOR_COOKIE)?.value);
 }
 
 export type PortalTutor = {
   id: string; slug: string; name: string; headline: string | null; bio: string | null; school: string | null;
   areas: string | null; subjects: string[]; offers_online: boolean; rate_cents_per_hour: number; visible: boolean;
-  wwcc_status: string; ib_score: number | null; photo_url: string | null;
+  wwcc_status: string; atar_equivalent: number | null; ib_score: number | null; photo_url: string | null;
 };
 
 export async function currentTutor(): Promise<PortalTutor | null> {
@@ -49,7 +52,7 @@ export async function currentTutor(): Promise<PortalTutor | null> {
   if (!id) return null;
   const { data } = await db()
     .from("tutors")
-    .select("id, slug, name, headline, bio, school, areas, subjects, offers_online, rate_cents_per_hour, visible, wwcc_status, ib_score, photo_url")
+    .select("id, slug, name, headline, bio, school, areas, subjects, offers_online, rate_cents_per_hour, visible, wwcc_status, atar_equivalent, ib_score, photo_url")
     .eq("id", id)
     .maybeSingle();
   return (data as PortalTutor | null) ?? null;

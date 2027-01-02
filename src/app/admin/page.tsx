@@ -1,3 +1,4 @@
+import { ibLabel } from "@/lib/subjectmatch";
 import Avatar from "@/components/Avatar";
 import { fmtNum } from "@/lib/cms";
 import { db } from "@/lib/supabase";
@@ -22,6 +23,8 @@ type TutorRow = {
   photo_url?: string | null;
   school: string | null;
   ib_score: number | null;
+  atar_equivalent: number | null;
+  tutor_changes: { id: string; kind: string; ib_score: number | null; atar_equivalent: number | null; subjects: string[] | null }[];
   subjects: string[];
   bio: string | null;
   rate_cents_per_hour: number;
@@ -30,6 +33,8 @@ type TutorRow = {
 
 type BookingRow = {
   id: string;
+  subject: string | null;
+  completed_at: string | null;
   student_name: string;
   student_email: string;
   minutes: number;
@@ -39,7 +44,7 @@ type BookingRow = {
   tutors: { name: string } | null;
 };
 
-export default async function Admin({ searchParams }: { searchParams: { error?: string; mail?: string } }) {
+export default async function Admin({ searchParams }: { searchParams: { error?: string; mail?: string; bookingsPage?: string } }) {
   if (!isAdmin()) {
     return (
       <div className="ui">
@@ -60,16 +65,17 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
     );
   }
 
+  const offset = Math.max(0, Math.min(100000, parseInt(searchParams.bookingsPage || "0", 10) || 0)) * 50;
   const [{ data: tutors, error: tutorsError }, { data: bookings, error: bookingsError }, { data: freeReqs }, { data: reportsData }, stripeTotal] = await Promise.all([
     db()
       .from("tutors")
-      .select("id, name, photo_url, wwcc_status, visible, school, ib_score, subjects, bio, rate_cents_per_hour, tutor_private(email, wwcc_number, wwcc_expiry)")
+      .select("id, name, photo_url, wwcc_status, visible, school, ib_score, atar_equivalent, tutor_changes(id,kind,ib_score,atar_equivalent,subjects), subjects, bio, rate_cents_per_hour, tutor_private(email, wwcc_number, wwcc_expiry)")
       .order("created_at"),
     db()
       .from("bookings")
-      .select("id, student_name, student_email, minutes, amount_cents, status, created_at, tutors(name)")
+      .select("id, subject, completed_at, student_name, student_email, minutes, amount_cents, status, created_at, tutors(name)")
       .order("created_at", { ascending: false })
-      .limit(50),
+      .range(offset, offset + 49),
     db().from("free_requests").select("*").order("created_at", { ascending: false }).limit(100),
     db().from("lesson_reports").select("*").order("created_at", { ascending: false }).limit(40),
     stripeReceived(),
@@ -97,7 +103,11 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
   const newReqs = freeRows.filter((r) => r.status === "new");
   const unpaid = reportRows.filter((r) => r.payment_link && !r.paid_at);
   const toVerify = tutorRows.filter((t) => t.wwcc_status === "pending");
-  const paidBookings = bookingRows.filter((b) => b.status === "paid");
+  // Preserve the existing latest-bookings fallback while reviewing older pages.
+  const recent = offset && !stripeTotal.ok
+    ? ((await db().from("bookings").select("status, amount_cents").order("created_at", { ascending: false }).limit(50)).data ?? []) as Pick<BookingRow, "status" | "amount_cents">[]
+    : bookingRows;
+  const paidBookings = recent.filter((b) => b.status === "paid");
   const paidTotal = paidBookings.reduce((s, b) => s + b.amount_cents, 0);
   // Money made: everything Stripe received (this already includes tutor-page bookings and payment links),
   // plus reports you marked as paid by hand (cash or bank transfer), which Stripe never sees.
@@ -275,12 +285,12 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
         <p>
           Check each tutor on the{" "}
           <a href="https://www.service.vic.gov.au/services/working-with-children-check-status-checker/transaction#check" target="_blank" rel="noopener noreferrer">Service Victoria status checker</a>{" "}
-          first. Then set the hourly rate, enter the expiry date and verify. A tutor only appears on the public site once verified.
+          first. Confirm subject levels and scores, then set the hourly rate, enter the expiry date and verify. A tutor only appears on the public site once verified.
         </p>
       </div>
       {dbError && <p className="error" role="alert">Database error: {dbError}</p>}
       {!dbError && tutorRows.length === 0 && (
-        <p className="error" role="alert">The database returned no tutors. This usually means the Supabase key is wrong (it must be the secret key), SUPABASE_URL points at a different project, or seed.sql was not run.</p>
+        <p className="error" role="alert">No tutor profiles yet.</p>
       )}
       <div className="list">
         {tutorRows.map((t) => (
@@ -297,8 +307,17 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
               </div>
             </div>
             <div className="body">
-              <div>{[t.school, t.ib_score != null ? `IB score ${fmtNum(t.ib_score)}/45` : null].filter(Boolean).join(" · ")}</div>
-              <div className="chips">{t.subjects.map((s) => <span className="chip" key={s}>{s}</span>)}</div>
+              <div>{[t.school, t.atar_equivalent != null ? "Notional ATAR " + fmtNum(t.atar_equivalent) : null, t.ib_score != null ? `IB score ${fmtNum(t.ib_score)}/45` : null].filter(Boolean).join(" · ")}</div>
+              <div className="chips">{t.subjects.map(ibLabel).map((s) => <span className="chip" key={s}>{s}</span>)}</div>
+              {t.tutor_changes.map(r => (
+                <form key={r.id} method="post" action="/api/admin/wwcc" className="group">
+                  <input type="hidden" name="requestId" value={r.id} />
+                  <strong>Pending {r.kind}</strong>
+                  <span>{r.subjects?.join(", ") ?? ("IB " + (r.ib_score ?? "blank") + " · ATAR " + (r.atar_equivalent ?? "blank"))}</span>
+                  <button className="btn small" name="action" value="approve">Approve change</button>
+                  <button className="btn small quiet" name="action" value="decline">Decline change</button>
+                </form>
+              ))}
               {t.bio && <div className="muted">{t.bio}</div>}
               <form method="post" action="/api/admin/tutor-photo" encType="multipart/form-data" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                 <input type="hidden" name="tutorId" value={t.id} />
@@ -318,10 +337,17 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
                 <input id={`exp-${t.id}`} type="date" name="expiry" defaultValue={t.tutor_private?.wwcc_expiry ?? ""} />
               </label>
               <div style={{ display: "flex", gap: 8 }}>
-                <button className="btn small" name="action" value="verify" type="submit" style={{ flex: 1 }}>Verify</button>
-                <button className="btn small danger" name="action" value="reject" type="submit" formNoValidate>Reject</button>
+                <button className="btn small" name="action" value="verify" type="submit" style={{ flex: 1 }}>{t.wwcc_status === "verified" ? "Update verification" : "Verify"}</button>
               </div>
             </form>
+            <details>
+              <summary>Delete tutor</summary>
+              <form method="post" action="/api/admin/wwcc" className="acts">
+                <input type="hidden" name="tutorId" value={t.id} />
+                <label><input type="checkbox" name="confirm" value="yes" required /> Permanently delete {t.name} and private details. Keep bookings.</label>
+                <button className="btn small danger" name="action" value="delete">Confirm deletion</button>
+              </form>
+            </details>
           </div>
         ))}
       </div>
@@ -332,7 +358,11 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
     <>
       <div className="cp-head">
         <h2>Bookings</h2>
-        <p>Sessions paid for through the tutor pages.</p>
+        <p>Confirm a lesson only after checking it took place. Payment alone does not count.</p>
+        <div>
+          {offset > 0 && <a href={"/admin?bookingsPage=" + (offset / 50 - 1) + "#bookings"}>← Newer bookings </a>}
+          {bookingRows.length === 50 && <a href={"/admin?bookingsPage=" + (offset / 50 + 1) + "#bookings"}>Older bookings →</a>}
+        </div>
       </div>
       <div className="glass scroll" style={{ padding: 8 }}>
         <table>
@@ -342,14 +372,21 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
               <tr key={b.id}>
                 <td>{when(b.created_at)}</td>
                 <td>{b.student_name}<div className="muted" style={{ fontSize: 13 }}>{b.student_email}</div></td>
-                <td>{b.tutors?.name}</td>
+                <td>{b.tutors?.name ?? "Deleted tutor"}<div>{b.subject}</div></td>
                 <td>{b.minutes} min</td>
                 <td>{dollars(b.amount_cents)}</td>
-                <td><span className={"badge " + (b.status === "paid" ? "ok" : "mute")}>{b.status}</span></td>
+                <td><span className={"badge " + (b.status === "paid" ? "ok" : "mute")}>{b.status}</span>
+                  {b.status === "paid" && <form action="/api/admin/bookings" method="post">
+                    <input type="hidden" name="id" value={b.id} />
+                    <button className="btn small ghost" name="action" value={b.completed_at ? "undo" : "complete"}>
+                      {b.completed_at ? "Completed · Undo" : "Confirm taught"}
+                    </button>
+                  </form>}
+                </td>
                 <td><DeleteBooking id={b.id} name={b.student_name || b.student_email} /></td>
               </tr>
             ))}
-            {bookingRows.length === 0 && <tr><td colSpan={6} className="muted">No bookings yet.</td></tr>}
+            {bookingRows.length === 0 && <tr><td colSpan={7} className="muted">No bookings yet.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -360,14 +397,14 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
     { id: "overview", label: "Overview", icon: "home", node: overview },
     { id: "free", label: "Free requests", icon: "inbox", count: newReqs.length, sub: unfinished > 0 ? `${unfinished} left after step 1` : undefined, node: free },
     { id: "reports", label: "Lesson reports", icon: "doc", count: unpaid.length, node: reports },
-    { id: "tutors", label: "Tutors", icon: "people", count: toVerify.length, node: tutorsTab },
+    { id: "tutors", label: "Tutors", icon: "people", count: toVerify.length + tutorRows.reduce((n,t) => n + t.tutor_changes.length, 0), node: tutorsTab },
     { id: "bookings", label: "Bookings", icon: "card", node: bookingsTab },
   ];
 
   return (
     <div className="ui">
       <Backdrop />
-      <AdminShell tabs={tabs} builderHref="/admin/builder" />
+      <AdminShell footer={tutorRows.some(t => t.id === process.env.ADMIN_TUTOR_ID) ? <a className="btn small ghost" href="/portal">My tutor portal</a> : undefined} tabs={tabs} builderHref="/admin/builder" />
     </div>
   );
 }
