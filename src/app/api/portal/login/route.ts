@@ -19,8 +19,16 @@ export async function POST(req: Request) {
   recent.set(email, Date.now());
 
   try {
-    const { data } = await db().from("tutor_private").select("tutor_id").ilike("email", email.replace(/[%_]/g, "")).limit(1).maybeSingle();
-    const id = (data as { tutor_id: string } | null)?.tutor_id;
+    const { data } = await db().from("tutor_private").select("tutor_id").ilike("email", email.replace(/[\\%_]/g, (c) => "\\" + c)).limit(1).maybeSingle();
+    let id = (data as { tutor_id: string } | null)?.tutor_id;
+    // The site owner is also a tutor. If their own email is not saved on their tutor profile, it still gets them in.
+    if (!id) {
+      const owner = (process.env.NOTIFY_EMAIL || process.env.NEXT_PUBLIC_CONTACT_EMAIL || "").trim().toLowerCase();
+      if (owner && owner === email) {
+        const { data: own } = await db().from("tutors").select("id").ilike("name", "ziad%").limit(2);
+        if (own && own.length === 1) id = (own[0] as { id: string }).id;
+      }
+    }
     if (!id) return reply;
     const { data: t } = await db().from("tutors").select("name").eq("id", id).maybeSingle();
     const link = `${portalOrigin()}/api/portal/verify?t=${encodeURIComponent(makeLinkToken(id))}`;

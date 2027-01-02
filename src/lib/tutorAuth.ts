@@ -41,7 +41,7 @@ export function currentTutorId(): string | null {
 export type PortalTutor = {
   id: string; slug: string; name: string; headline: string | null; bio: string | null; school: string | null;
   areas: string | null; subjects: string[]; offers_online: boolean; rate_cents_per_hour: number; visible: boolean;
-  wwcc_status: string; ib_score: number | null; photo_url: string | null;
+  wwcc_status: string; ib_score: number | null; atar_equivalent: number | null; photo_url: string | null;
 };
 
 export async function currentTutor(): Promise<PortalTutor | null> {
@@ -49,7 +49,7 @@ export async function currentTutor(): Promise<PortalTutor | null> {
   if (!id) return null;
   const { data } = await db()
     .from("tutors")
-    .select("id, slug, name, headline, bio, school, areas, subjects, offers_online, rate_cents_per_hour, visible, wwcc_status, ib_score, photo_url")
+    .select("id, slug, name, headline, bio, school, areas, subjects, offers_online, rate_cents_per_hour, visible, wwcc_status, ib_score, atar_equivalent, photo_url")
     .eq("id", id)
     .maybeSingle();
   return (data as PortalTutor | null) ?? null;

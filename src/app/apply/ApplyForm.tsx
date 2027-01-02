@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Chips, Field, Section } from "@/components/FormKit";
+import { Field, Section } from "@/components/FormKit";
+import LevelRows, { type LevelValue } from "@/components/LevelRows";
+import { CURRICULUM, buildSubjects, condense, parseAtar, parseIb, type Course } from "@/lib/levels";
 
-const EMPTY = { name: "", email: "", school: "", ibScore: "", subjects: [] as string[], other: "", bio: "", photo: "", wwcc: "", agree: false };
+const EMPTY = { name: "", email: "", school: "", ibScore: "", atar: "", levels: {} as LevelValue, other: "", bio: "", photo: "", wwcc: "", agree: false };
 const DRAFT = "ziq-apply-draft-v1";
 
-export default function ApplyForm({ subjects = [] }: { subjects?: string[] }) {
+export default function ApplyForm({ courses = [] }: { courses?: Course[] }) {
   const [v, setV] = useState(EMPTY);
   const [step, setStep] = useState(1);
   const [maxStep, setMaxStep] = useState(1);
@@ -59,20 +61,23 @@ export default function ApplyForm({ subjects = [] }: { subjects?: string[] }) {
 
   const set = <K extends keyof typeof EMPTY>(k: K, val: (typeof EMPTY)[K]) => setV((o) => ({ ...o, [k]: val }));
   const clearDraft = () => { try { localStorage.removeItem(DRAFT); } catch {} setV(EMPTY); setStep(1); setMaxStep(1); setTried(false); setRestored(false); };
-  const toggle = (x: string) => setV((o) => ({ ...o, subjects: o.subjects.includes(x) ? o.subjects.filter((y) => y !== x) : [...o.subjects, x] }));
 
-  const allSubjects = [...v.subjects, ...v.other.split(",").map((x) => x.trim()).filter(Boolean)];
+  // What they picked, in the shape it is saved: the highest level studied counts for that level and SL below it.
+  const picks = courses.filter((c) => v.levels[c.key]).map((c) => ({ base: c.base, level: v.levels[c.key] as "SL" | "HL" }));
+  const otherList = v.other.split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
+  const allSubjects = buildSubjects(picks, otherList);
   const score = v.ibScore.trim();
   const err = {
     name: v.name.trim().length < 2 ? "Enter your full name." : "",
     email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email.trim()) ? "Enter a valid email address." : "",
-    score: score && !(Number(score) >= 0 && Number(score) <= 45) ? "Enter a score from 0 to 45, or leave it blank." : "",
+    score: parseIb(score).error,
+    atar: parseAtar(v.atar).error,
     subjects: allSubjects.length ? "" : "Choose at least one subject.",
     bio: v.bio.trim().length < 40 ? `Write at least 40 characters (${v.bio.trim().length} so far).` : "",
     wwcc: v.wwcc.trim().length < 4 ? "Enter your card number." : "",
     agree: v.agree ? "" : "Tick the box to continue.",
   };
-  const ok = [true, !err.name && !err.email && !err.score, !err.subjects, !err.bio, !err.wwcc && !err.agree];
+  const ok = [true, !err.name && !err.email && !err.score && !err.atar, !err.subjects, !err.bio, !err.wwcc && !err.agree];
   const goto = (n: number) => {
     setTried(false);
     setStep(n);
@@ -98,7 +103,7 @@ export default function ApplyForm({ subjects = [] }: { subjects?: string[] }) {
       const res = await fetch("/api/apply", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: v.name.trim(), email: v.email.trim(), school: v.school.trim(), ibScore: score, subjects: allSubjects.join(", "), bio: v.bio.trim(), photoUrl: v.photo, wwccNumber: v.wwcc.trim(), agree: v.agree, website }),
+        body: JSON.stringify({ name: v.name.trim(), email: v.email.trim(), school: v.school.trim(), ibScore: score, atar: v.atar.trim(), courses: picks.map((p) => ({ name: p.base, level: p.level })), other: otherList, bio: v.bio.trim(), photoUrl: v.photo, wwccNumber: v.wwcc.trim(), agree: v.agree, website }),
       });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error || "Could not send your application");
@@ -117,8 +122,7 @@ export default function ApplyForm({ subjects = [] }: { subjects?: string[] }) {
       <div className="card glassy page-in" role="status">
         <h2 style={{ fontSize: 26 }}>Application received</h2>
         <p style={{ margin: 0 }}>
-          Thank you. We will check your Working with Children Check and email you. Your profile is not public until
-          then.
+          Thank you for your interest in tutoring with ZIQ. We have emailed you a confirmation. We will check your Working with Children Check and email you once you are verified. Your profile is not public until then.
         </p>
       </div>
     );
@@ -138,14 +142,16 @@ export default function ApplyForm({ subjects = [] }: { subjects?: string[] }) {
           <Field id="name" label="Full name" error={tried ? err.name : ""}><input id="name" value={v.name} onChange={(e) => set("name", e.target.value)} maxLength={80} autoComplete="name" /></Field>
           <Field id="email" label="Email" error={tried ? err.email : ""} hint="We email you here when your check is verified."><input id="email" type="email" value={v.email} onChange={(e) => set("email", e.target.value)} maxLength={200} autoComplete="email" /></Field>
           <Field id="school" label="School or university"><input id="school" value={v.school} onChange={(e) => set("school", e.target.value)} maxLength={120} /></Field>
-          <Field id="ibScore" label="IB score out of 45" error={tried ? err.score : ""} hint="Leave blank if you don’t have one yet."><input id="ibScore" inputMode="decimal" value={v.ibScore} onChange={(e) => set("ibScore", e.target.value)} maxLength={5} /></Field>
+          <Field id="ibScore" label="IB score out of 45 (optional)" error={tried ? err.score : ""} hint="Leave blank if you don’t have one yet."><input id="ibScore" inputMode="decimal" value={v.ibScore} onChange={(e) => set("ibScore", e.target.value)} maxLength={5} /></Field>
+          <Field id="atar" label="Notional ATAR (optional)" error={tried ? err.atar : ""} hint="Only if you have one, for example 99.8."><input id="atar" inputMode="decimal" value={v.atar} onChange={(e) => set("atar", e.target.value)} maxLength={5} /></Field>
         </div>
         <div className="fk-next"><button type="button" className="btn" onClick={() => next(1)}>Continue</button></div>
       </Section>
 
-      <Section id="as2" n={2} title="Subjects you can tutor" state={sec(2)} summary={allSubjects.slice(0, 2).join(", ") + (allSubjects.length > 2 ? ` +${allSubjects.length - 2}` : "")} onEdit={() => goto(2)}>
-        {subjects.length > 0 && <Chips legend="Tap every subject you can teach" values={v.subjects} onToggle={toggle} options={subjects} />}
-        <Field id="other" label={subjects.length ? "Something else? (separate with commas)" : "Subjects, separated by commas"}><input id="other" value={v.other} onChange={(e) => set("other", e.target.value)} placeholder="IB Biology SL, IB Chemistry HL" maxLength={200} /></Field>
+      <Section id="as2" n={2} title="Subjects you can tutor" state={sec(2)} summary={condense(allSubjects).slice(0, 2).join(", ") + (condense(allSubjects).length > 2 ? ` +${condense(allSubjects).length - 2}` : "")} onEdit={() => goto(2)}>
+        <p className="fk-hint" style={{ margin: 0 }}>For each subject, choose the highest level you studied. If you did HL you can tutor HL and SL. If you did SL you can tutor SL only. Maths AA and AI each have SL and HL.</p>
+        {courses.length > 0 && <LevelRows courses={courses} value={v.levels} onChange={(l) => setV((o) => ({ ...o, levels: l }))} />}
+        <Field id="other" label={courses.length ? "Something else? (separate with commas)" : "Subjects, separated by commas"} hint={`Write the level too, for example ${CURRICULUM} Economics HL. We add “${CURRICULUM}” for you if you leave it out.`}><input id="other" value={v.other} onChange={(e) => set("other", e.target.value)} placeholder="IB Economics HL, IB Psychology SL" maxLength={200} /></Field>
         {tried && err.subjects && <p className="fk-err" role="alert">{err.subjects}</p>}
         <div className="fk-next">
           <button type="button" className="btn" onClick={() => next(2)}>Continue</button>

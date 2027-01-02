@@ -1,12 +1,13 @@
 import Backdrop from "@/components/Backdrop";
 import { getContent } from "@/lib/content";
 import ApplyForm from "./ApplyForm";
+import { coursesFrom } from "@/lib/levels";
 
 export const dynamic = "force-dynamic";
 
 export default async function Apply() {
   const c = await getContent("published");
-  const subjects = c.subjects.map((x) => x.name).filter(Boolean);
+  const courses = coursesFrom(c.subjects);
   return (
     <div className="ui">
     <Backdrop />
@@ -16,7 +17,7 @@ export default async function Apply() {
         We list IB tutors who hold a valid Working with Children Check. Fill this in and we will check your card on the
         Service Victoria status checker, then email you. You will not appear on the site until your check is verified.
       </p>
-      <ApplyForm subjects={subjects} />
+      <ApplyForm courses={courses} />
     </main>
     </div>
   );

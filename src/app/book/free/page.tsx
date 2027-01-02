@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getContent } from "@/lib/content";
 import Backdrop from "@/components/Backdrop";
 import FreeForm from "./FreeForm";
+import { coursesFrom } from "@/lib/levels";
 
 export const metadata: Metadata = {
   title: "Book a free session",
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export default async function FreePage() {
   const c = await getContent("published");
-  const subjects = c.subjects.map((s) => s.name).filter(Boolean);
+  const courses = coursesFrom(c.subjects);
   return (
     <div className="ui">
     <Backdrop />
@@ -21,7 +22,7 @@ export default async function FreePage() {
       <p style={{ margin: 0, lineHeight: 1.6 }}>
         A free 30-minute IB session. No payment details and no commitment. {process.env.NEXT_PUBLIC_CALCOM_LINK ? "Fill in the form, then pick a time that suits you." : "Fill in the form and your tutor will contact you with times for the session."}
       </p>
-      <FreeForm subjects={subjects} calLink={process.env.NEXT_PUBLIC_CALCOM_LINK || ""} />
+      <FreeForm courses={courses} calLink={process.env.NEXT_PUBLIC_CALCOM_LINK || ""} />
     </main>
     </div>
   );

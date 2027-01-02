@@ -342,3 +342,127 @@ export function tutorSignInEmail(r: { name: string; link: string }) {
     footer: "ZIQ Academy tutor portal. This link was requested for your tutor profile.",
   });
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Tutor applications, approvals, score changes and other website form alerts.
+
+const hostUrl = (sub: "admin" | "tutor") => siteUrl().replace("://www.", "://").replace("://", `://${sub}.`);
+export const adminUrl = () => hostUrl("admin");
+export const tutorPortalUrl = () => (process.env.PORTAL_URL || hostUrl("tutor")).replace(/\/+$/, "");
+const mail = (a: string) => `<a href="mailto:${esc(a)}" style="color:${BLUE};text-decoration:none;">${esc(a)}</a>`;
+const closeGap = `<tr><td style="height:26px;line-height:26px;font-size:1px;">&nbsp;</td></tr>`;
+
+// You: any form on the website was submitted. One layout for all of them.
+export function formAlertEmail(r: { title: string; intro: string; panel: string; rows: [string, string][]; message?: string; replyTo?: string; buttonLabel?: string; buttonUrl?: string; preheader?: string }) {
+  const body =
+    pad(h1(esc(r.title)), 30) +
+    pad(p(r.intro), 14) +
+    pad(detailsPanel(esc(r.panel), r.rows), 22) +
+    (r.message
+      ? pad(h2("Their message"), 26) + pad(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-left:4px solid ${BLUE};background:${PANEL};"><tr><td style="padding:12px 16px;font-family:${FONT};font-size:14px;line-height:22px;color:#212a44;white-space:pre-wrap;">${esc(r.message)}</td></tr></table>`, 10)
+      : "") +
+    pad(`<table role="presentation" cellpadding="0" cellspacing="0"><tr>${r.replyTo ? `<td style="padding-right:10px;">${button(`mailto:${esc(r.replyTo)}`, "Email them")}</td>` : ""}<td>${button(esc(r.buttonUrl || adminUrl()), esc(r.buttonLabel || "Open admin"), NAVY)}</td></tr></table>`, 26) +
+    closeGap;
+  return shell({
+    preheader: r.preheader || r.title,
+    body,
+    footer: `Sent by your ZIQ Academy website${r.replyTo ? `. Replying to this email goes to them` : ""}.`,
+  });
+}
+
+export type ApplicationInfo = { name: string; email: string; school: string; ibScore: number | null; atar: number | null; subjects: string[]; bio: string; wwcc: string; hasPhoto: boolean };
+
+// You: someone applied to tutor.
+export function applicationAlertEmail(r: ApplicationInfo) {
+  return formAlertEmail({
+    title: "New tutor application",
+    intro: `<b>${esc(r.name)}</b> applied to tutor with ZIQ Academy. Check their card on the Service Victoria status checker, then verify them in admin. They are not on the site until you do.`,
+    panel: "Their application",
+    rows: [
+      ["Name", esc(r.name)],
+      ["Email", mail(r.email)],
+      ["School", esc(r.school)],
+      ["IB score", r.ibScore != null ? `${r.ibScore}/45` : ""],
+      ["Notional ATAR", r.atar != null ? String(r.atar) : ""],
+      ["Subjects", r.subjects.map(esc).join("<br>")],
+      ["WWCC card", esc(r.wwcc)],
+      ["Picture", r.hasPhoto ? "Added" : "Not added"],
+    ],
+    message: r.bio,
+    replyTo: r.email,
+    buttonLabel: "Review in admin",
+    preheader: `${r.name} applied to tutor. Check their WWCC.`,
+  });
+}
+
+// Applicant: thank you, and what happens next.
+export function applicationThanksEmail(r: { name: string }) {
+  const first = esc(r.name.split(/\s+/)[0] || "there");
+  return shell({
+    preheader: "We have your application and will verify your Working with Children Check soon.",
+    body: [
+      pad(h1(`Thanks for applying, ${first}`), 30),
+      pad(p("We’ve received your application to tutor with ZIQ Academy. Thank you for your interest. It means a lot that you want to help other IB students."), 14),
+      pad(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${LINE};border-radius:12px;background:${PANEL};"><tr><td style="padding:16px 20px;font-family:${FONT};font-size:14px;line-height:22px;color:#212a44;"><b>What happens next</b><br>1. We check your Working with Children Check on the Service Victoria status checker.<br>2. Once it’s verified, we email you and your tutor profile goes live.<br>3. You sign in to your tutor portal to see bookings and edit your profile.</td></tr></table>`, 22),
+      pad(p("Your profile isn’t public until then, so there’s nothing else you need to do right now. If we need anything else from you, we’ll reply to this email."), 22),
+      closeGap,
+    ].join(""),
+    footer: `ZIQ Academy · IB tutoring for Year 11 and 12, online across Australia<br>You got this email because someone applied to tutor using this address. <a href="${siteUrl()}/privacy" style="color:${BLUE};">Privacy policy</a>`,
+  });
+}
+
+// Tutor: verified. Welcome to the team.
+export function tutorVerifiedEmail(r: { name: string; profileUrl: string }) {
+  const first = esc(r.name.split(/\s+/)[0] || "there");
+  const portal = tutorPortalUrl();
+  return shell({
+    preheader: "You’re verified. Welcome to the ZIQ Academy team.",
+    body: [
+      pad(h1(`You’re verified, ${first}. Welcome to the team!`), 30),
+      pad(p("We’ve checked your Working with Children Check and everything is in order. We’re so happy you’re part of ZIQ Academy."), 14),
+      pad(p(`Your tutor profile is now live, so families can find you and book a lesson: <a href="${esc(r.profileUrl)}" style="color:${BLUE};">${esc(r.profileUrl)}</a>`), 14),
+      pad(button(esc(portal), "Open your tutor portal"), 22),
+      pad(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${LINE};border-radius:12px;background:${PANEL};"><tr><td style="padding:16px 20px;font-family:${FONT};font-size:14px;line-height:22px;color:#212a44;"><b>How to sign in</b><br>Go to the portal and enter this email address. We send you a sign-in link, so there’s no password to remember. From there you can see your bookings, turn availability on or off, and update your profile and picture.</td></tr></table>`, 22),
+      pad(p("If you have any questions, just reply to this email."), 22),
+      closeGap,
+    ].join(""),
+    footer: `ZIQ Academy · IB tutoring for Year 11 and 12, online across Australia<br>You got this email because you applied to tutor with ZIQ Academy.`,
+  });
+}
+
+// You: a tutor asked to change their IB score or notional ATAR. Nothing changes until you approve.
+export function scoreRequestAlertEmail(r: { name: string; email: string; ibOld: number | null; ibNew: number | null; atarOld: number | null; atarNew: number | null }) {
+  const show = (n: number | null) => (n == null ? "Not set" : String(n));
+  return formAlertEmail({
+    title: "A tutor wants to change their scores",
+    intro: `<b>${esc(r.name)}</b> asked to update their scores. The public profile keeps showing the old numbers until you approve.`,
+    panel: "Requested change",
+    rows: [
+      ["Tutor", esc(r.name)],
+      ["Email", mail(r.email)],
+      ["IB score", `${show(r.ibOld)} → <span style="color:${BLUE};">${show(r.ibNew)}</span>`],
+      ["Notional ATAR", `${show(r.atarOld)} → <span style="color:${BLUE};">${show(r.atarNew)}</span>`],
+    ],
+    replyTo: r.email,
+    buttonLabel: "Approve or decline",
+    buttonUrl: `${adminUrl()}/#tutors`,
+    preheader: `${r.name} wants to change their IB score or ATAR. Approve or decline in admin.`,
+  });
+}
+
+// Tutor: you approved or declined the score change.
+export function scoreDecisionEmail(r: { name: string; approved: boolean }) {
+  const first = esc(r.name.split(/\s+/)[0] || "there");
+  return shell({
+    preheader: r.approved ? "Your updated scores are now on your profile." : "About your score change request.",
+    body: [
+      pad(h1(r.approved ? "Your scores are updated" : "We couldn’t update your scores"), 30),
+      pad(p(r.approved
+        ? `Hi ${first}, we’ve approved your new scores and they now show on your public profile.`
+        : `Hi ${first}, we weren’t able to approve the score change you asked for, so your profile still shows the previous numbers. Reply to this email and we’ll sort it out together.`), 14),
+      pad(button(esc(tutorPortalUrl()), "Open your tutor portal"), 22),
+      closeGap,
+    ].join(""),
+    footer: "ZIQ Academy tutor portal.",
+  });
+}

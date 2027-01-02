@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "crypto";
 import { db } from "@/lib/supabase";
+import { sendEmail } from "@/lib/notify";
+import { applicationAlertEmail, applicationThanksEmail } from "@/lib/emailTemplates";
+import { buildSubjects, parseAtar, parseIb } from "@/lib/levels";
 
 export const runtime = "nodejs";
 
@@ -41,12 +44,16 @@ export async function POST(req: Request) {
   const photoRaw = str(body.photoUrl, 400);
   const photoPrefix = `${(process.env.SUPABASE_URL || "").replace(/\/+$/, "")}/storage/v1/object/public/site/tutors/`;
   const photoUrl = photoRaw && process.env.SUPABASE_URL && photoRaw.startsWith(photoPrefix) && !/[\s"'<>]/.test(photoRaw) ? photoRaw : "";
-  const ibRaw = str(body.ibScore, 3);
-  const subjects = str(body.subjects, 400)
-    .split(",")
-    .map((s) => s.trim().slice(0, 60))
-    .filter(Boolean)
-    .slice(0, 8);
+  const ibRaw = str(body.ibScore, 6);
+  const atarRaw = str(body.atar, 6);
+  // Subjects come as a list of { name, level } plus any "something else" entries. The highest level studied also covers SL.
+  const picks = (Array.isArray(body.courses) ? body.courses : [])
+    .map((c) => ({ base: str((c as Record<string, unknown>)?.name, 60), level: (c as Record<string, unknown>)?.level === "HL" ? ("HL" as const) : (c as Record<string, unknown>)?.level === "SL" ? ("SL" as const) : null }))
+    .filter((c): c is { base: string; level: "SL" | "HL" } => !!c.base && !!c.level)
+    .slice(0, 30);
+  const otherRaw = Array.isArray(body.other) ? body.other : typeof body.subjects === "string" ? body.subjects.split(",") : [];
+  const other = otherRaw.map((x) => str(x, 60)).filter(Boolean).slice(0, 10);
+  const subjects = buildSubjects(picks, other).slice(0, 40);
 
   if (!name || !EMAIL.test(email)) {
     return NextResponse.json({ error: "Enter your name and a valid email." }, { status: 400 });
@@ -64,14 +71,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Please agree to the privacy policy." }, { status: 400 });
   }
 
-  let ibScore: number | null = null;
-  if (ibRaw) {
-    const n = Number(ibRaw);
-    if (!Number.isFinite(n) || n < 24 || n > 45 || Math.abs(n * 4 - Math.round(n * 4)) > 1e-9) {
-      return NextResponse.json({ error: "IB score must be from 24 to 45 (decimals like 44.75 are fine), or left blank." }, { status: 400 });
-    }
-    ibScore = n;
-  }
+  const ib = parseIb(ibRaw);
+  if (ib.error) return NextResponse.json({ error: ib.error }, { status: 400 });
+  const atar = parseAtar(atarRaw);
+  if (atar.error) return NextResponse.json({ error: atar.error }, { status: 400 });
+  const ibScore = ib.value;
 
   // Basic flood limit: no more than 10 applications an hour across the whole site.
   const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
@@ -94,6 +98,7 @@ export async function POST(req: Request) {
         name,
         school: school || null,
         ib_score: ibScore,
+        atar_equivalent: atar.value,
         subjects,
         bio,
         rate_cents_per_hour: DEFAULT_RATE_CENTS,
@@ -116,5 +121,23 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Could not save your application." }, { status: 500 });
   }
 
+  // Emails never block the application. You are told about every application, and the applicant gets a thank you.
+  const owner = process.env.NOTIFY_EMAIL || process.env.NEXT_PUBLIC_CONTACT_EMAIL;
+  if (owner) {
+    const err = await sendEmail({
+      to: owner,
+      replyTo: email,
+      subject: `New tutor application: ${name}`,
+      html: applicationAlertEmail({ name, email, school, ibScore, atar: atar.value, subjects, bio, wwcc: wwccNumber, hasPhoto: !!photoUrl }),
+    });
+    if (err) console.error("Application alert not sent:", err);
+  } else {
+    console.error("Application alert not sent: NOTIFY_EMAIL is not set");
+  }
+  // Only works once FROM_EMAIL is an address on your own verified domain (same rule as the student confirmation).
+  if (process.env.FROM_EMAIL) {
+    const err = await sendEmail({ to: email, replyTo: owner || undefined, subject: "Thanks for applying to tutor with ZIQ Academy", html: applicationThanksEmail({ name }) });
+    if (err) console.error("Application thank-you not sent:", err);
+  }
   return NextResponse.json({ ok: true });
 }

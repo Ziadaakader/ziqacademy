@@ -39,6 +39,14 @@ export default function AdminShell({ tabs, builderHref, title = "Admin", footer 
 
   return (
     <div className="cp wrap">
+      {/* Phones: the title and the small buttons sit in a bar at the top, the sections in a bar at the bottom. */}
+      <div className="cp-bar glass">
+        <strong>{title}</strong>
+        <div className="cp-bar-acts">
+          {builderHref && <a className="btn small" href={builderHref}>Builder</a>}
+          {footer}
+        </div>
+      </div>
       <nav className="cp-side glass" aria-label={title + " sections"} role="tablist">
         <h1>{title}</h1>
         {tabs.map((t) => (

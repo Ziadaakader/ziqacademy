@@ -243,7 +243,7 @@
 .ui .pt-form input:not([type="checkbox"]):not([type="file"]), .ui .pt-form textarea { font-weight: 400; }
 .ui .pt-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .ui .pt-photo { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
-.ui .pt-form .pt-check { display: flex; align-items: center; gap: 10px; font-weight: 500; min-height: 36px; }
+.ui .pt-form .pt-check { display: flex; flex-direction: row; align-items: center; gap: 10px; font-weight: 500; min-height: 36px; }
 .ui .pt-form .pt-check input { width: 20px; height: 20px; }
 .ui .pt-subjects { border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 12px; margin: 0; }
 .ui .pt-subjects legend { font-weight: 700; padding: 0 8px; }
@@ -299,4 +299,106 @@
 @media (max-width: 780px) {
   .ui .td-grid { grid-template-columns: 1fr; }
   .ui .td-filters { border-radius: 22px; }
+}
+
+/* Subject and level rows (apply form, tutor profile, student forms) */
+.lv { display: grid; gap: 8px; }
+.lv-row { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: rgba(9, 18, 48, 0.45); }
+.lv-row.on { border-color: rgba(147, 168, 255, 0.55); background: rgba(74, 102, 255, 0.12); }
+.lv-name { display: grid; gap: 2px; min-width: 0; flex: 1 1 190px; }
+.lv-name b { font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+.lv-name small { color: var(--muted); font-size: 12px; }
+.lv-seg { display: inline-flex; border: 1px solid rgba(120, 140, 230, 0.35); border-radius: 999px; overflow: hidden; flex: 0 0 auto; }
+.lv-seg label { position: relative; padding: 8px 16px; font-size: 14px; font-weight: 600; cursor: pointer; user-select: none; color: var(--muted); white-space: nowrap; }
+.lv-seg label + label { border-left: 1px solid rgba(120, 140, 230, 0.3); }
+.lv-seg label.sel { background: var(--blue); color: #fff; }
+.lv-seg input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.lv-seg label:has(input:focus-visible) { outline: 3px solid var(--yellow); outline-offset: -3px; }
+@media (max-width: 520px) { .lv-seg { width: 100%; } .lv-seg label { flex: 1; text-align: center; padding: 10px 6px; } }
+
+/* ===== Compact admin and tutor portal, with a phone layout (bar on top, sections in a bar at the bottom) ===== */
+.cp-bar { display: none; }
+.ui .cp.wrap { max-width: 1080px; font-size: 14.5px; }
+.ui .cp { grid-template-columns: 216px minmax(0, 1fr); gap: 22px; padding-block: 22px 70px; }
+.ui .cp-side { padding: 12px; }
+.ui .cp-side h1 { font-size: 19px; padding: 4px 8px 10px; }
+.ui .cp-tab { padding: 9px 10px; font-size: 14px; gap: 10px; border-radius: 10px; }
+.ui .cp-tab svg { width: 18px; height: 18px; }
+.ui .cp-main, .ui .cp-panel { gap: 16px; }
+.ui .cp-head h2 { font-size: 27px; }
+.ui .cp-head p { font-size: 14px; line-height: 1.5; }
+.ui .cp .glass { border-radius: 16px; }
+.ui .cp .stats { gap: 12px; }
+.ui .cp .stat { padding: 14px 16px; }
+.ui .cp .stat b { font-size: 30px; }
+.ui .cp .stat span { font-size: 13px; }
+.ui .cp .sect-title { font-size: 17px; }
+.ui .cp .rowcard { padding: 14px 16px; gap: 12px; }
+.ui .cp .rowcard .body { font-size: 14px; }
+.ui .cp .btn { padding: 10px 16px; font-size: 14px; }
+.ui .cp .btn.small { padding: 7px 12px; font-size: 13px; }
+.ui .cp input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), .ui .cp select, .ui .cp textarea { padding: 10px 12px; font-size: 15px; border-radius: 10px; }
+.ui .cp .pt-card { padding: 20px; gap: 12px; border-radius: 18px; }
+.ui .cp .pt-card::before { height: 4px; }
+.ui .cp .pt-card h3 { font-size: 19px; }
+.ui .cp .pt-top { gap: 16px; }
+.ui .cp .pt-hi { font-size: clamp(24px, 3vw, 32px); }
+.ui .cp .pt-stats b { font-size: 22px; }
+.ui .cp .pt-stats > div { padding: 10px 12px; }
+.ui .cp .pt-stats span { font-size: 12px; }
+.ui .cp .pt-score { padding: 20px; border-radius: 18px; gap: 8px; }
+.ui .cp .pt-big { font-size: clamp(40px, 5vw, 56px); margin-top: 6px; }
+.ui .cp .pt-big small { font-size: 18px; }
+.ui .cp .pt-mini b { font-size: 17px; }
+.ui .cp .pt-row { padding: 11px 0; gap: 12px; }
+.ui .cp .pt-dot { width: 36px; height: 36px; }
+.ui .cp .pt-form { gap: 14px; }
+
+@media (max-width: 860px) {
+  .ui .cp.wrap { font-size: 14px; }
+  .ui .cp { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-block: 12px calc(92px + env(safe-area-inset-bottom, 0px)); }
+  .ui .cp-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: 14px; }
+  .ui .cp-bar strong { font-family: "Bricolage Grotesque", sans-serif; font-size: 18px; }
+  .ui .cp-bar-acts { display: flex; align-items: center; gap: 8px; }
+  .ui .cp-bar-acts form { display: flex; gap: 8px; margin: 0; }
+  .ui .cp-bar-acts .btn.ghost:not(.quiet) { display: none; }
+  .ui .cp-side { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 60; flex-direction: row; justify-content: space-around; gap: 2px; padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px)); border-radius: 18px 18px 0 0; overflow: visible; background: linear-gradient(180deg, rgba(14, 26, 66, 0.97), rgba(8, 15, 40, 0.99)); }
+  .ui .cp-side h1, .ui .cp-side > .btn, .ui .cp-side > form { display: none; }
+  .ui .cp-tab { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 3px; padding: 7px 2px; font-size: 11px; line-height: 1.15; text-align: center; border-radius: 12px; }
+  .ui .cp-tab .lbl { align-items: center; }
+  .ui .cp-tab .label { white-space: normal; }
+  .ui .cp-tab .sub { display: none; }
+  .ui .cp-tab svg { width: 22px; height: 22px; }
+  .ui .cp-tab .count { position: absolute; top: 1px; left: calc(50% + 6px); margin: 0; min-width: 17px; padding: 0 5px; font-size: 10px; line-height: 17px; }
+  .ui .cp-head h2 { font-size: 22px; }
+  .ui .cp-head p { font-size: 13.5px; }
+  .ui .cp .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .ui .cp .stat { padding: 12px 14px; }
+  .ui .cp .stat b { font-size: 24px; }
+  .ui .cp .rowcard { flex-direction: column; align-items: stretch; }
+  .ui .cp .rowcard .who, .ui .cp .rowcard .body { flex: 1 1 auto; }
+  .ui .cp .rowcard .acts { flex-direction: column; min-width: 0 !important; width: 100%; }
+  .ui .cp .rowcard .acts > * { width: 100%; }
+  .ui .cp .pt-card, .ui .cp .pt-score { padding: 16px; }
+  .ui .cp .pt-who { gap: 12px; }
+  .ui .cp .pt-avail { width: 100%; justify-content: space-between; margin-left: 0; padding-top: 4px; }
+  .ui .cp .pt-actions .btn { flex: 1 1 140px; text-align: center; }
+  .ui .cp .pt-row { grid-template-columns: auto minmax(0, 1fr); }
+  .ui .cp .pt-row > div:last-child { grid-column: 2; text-align: left !important; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .ui .cp .pt-row > div:last-child .pt-pill { margin-top: 0; }
+  .ui .cp input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), .ui .cp select, .ui .cp textarea { font-size: 16px; }
+  .ui .cp .glass.scroll { overflow-x: auto; }
+}
+.ui .pt-flash { padding: 12px 16px; border-radius: 12px; font-size: 14px; border: 1px solid; }
+.ui .pt-flash.ok { background: rgba(74, 222, 154, 0.12); border-color: rgba(74, 222, 154, 0.4); color: #bff3da; }
+.ui .pt-flash.bad { background: rgba(255, 130, 119, 0.12); border-color: rgba(255, 130, 119, 0.45); color: #ffd1cc; }
+/* on phones the "ask me anything" button sits above the bottom section bar, not on top of it */
+@media (max-width: 860px) { body:has(.cp-side) .ask { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); right: 14px; } }
+/* admin tutor cards: name on the left, details on the right, rate and buttons in a row underneath */
+@media (min-width: 861px) {
+  .ui .cp .tcard { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 12px 20px; }
+  .ui .cp .tcard .who { grid-column: 1; align-items: flex-start; }
+  .ui .cp .tcard .body { grid-column: 2; }
+  .ui .cp .tcard .tacts { grid-column: 2; flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+  .ui .cp .tcard .tacts label { flex: 1 1 120px; }
 }

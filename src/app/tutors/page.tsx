@@ -6,6 +6,7 @@ import { dollars, initials, priceFor } from "@/lib/format";
 import { getContent } from "@/lib/content";
 import { fmtNum } from "@/lib/cms";
 import { teachesSubject } from "@/lib/subjectmatch";
+import { condense, type Level } from "@/lib/levels";
 
 export const metadata: Metadata = {
   title: "IB tutors",
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 };
 export const dynamic = "force-dynamic";
 
-type Search = { subject?: string; mode?: string };
+type Search = { subject?: string; mode?: string; level?: string };
 
 export default async function Tutors({ searchParams }: { searchParams: Search }) {
   let all: Tutor[] = [];
@@ -29,8 +30,9 @@ export default async function Tutors({ searchParams }: { searchParams: Search })
 
   const subject = subjectNames.includes(searchParams.subject || "") ? (searchParams.subject as string) : "";
   const mode = searchParams.mode === "online" || searchParams.mode === "inperson" ? searchParams.mode : "";
-  const list = all.filter((t) => (!subject || teachesSubject(t.subjects, subject)) && (mode !== "online" || t.offers_online) && (mode !== "inperson" || !!t.areas));
-  const q = (o: Search) => { const p = new URLSearchParams(); if (o.subject) p.set("subject", o.subject); if (o.mode) p.set("mode", o.mode); const s = p.toString(); return "/tutors" + (s ? "?" + s : ""); };
+  const level: Level | "" = subject && (searchParams.level === "SL" || searchParams.level === "HL") ? (searchParams.level as Level) : "";
+  const list = all.filter((t) => (!subject || teachesSubject(t.subjects, subject, level)) && (mode !== "online" || t.offers_online) && (mode !== "inperson" || !!t.areas));
+  const q = (o: Search) => { const p = new URLSearchParams(); if (o.subject) p.set("subject", o.subject); if (o.subject && o.level) p.set("level", o.level); if (o.mode) p.set("mode", o.mode); const s = p.toString(); return "/tutors" + (s ? "?" + s : ""); };
   const bestScore = all.reduce((m, t) => Math.max(m, t.ib_score ?? 0), 0);
 
   return (
@@ -39,7 +41,7 @@ export default async function Tutors({ searchParams }: { searchParams: Search })
       <header className="td-hero">
         <div className="wrap">
           <nav className="td-crumb" aria-label="Breadcrumb"><Link href="/">ZIQ Academy</Link> / <span>Tutors</span></nav>
-          <h1>{subject ? `${subject} tutors` : "IB tutors"}, online across Australia</h1>
+          <h1>{subject ? `IB ${subject}${level ? ` ${level}` : ""} tutors` : "IB tutors"}, online across Australia</h1>
           <p>Compare profiles and hourly rates, then book a free trial lesson with the tutor you like. Every tutor here has a Working with Children Check that we have verified.</p>
           <div className="td-badges">
             {bestScore > 0 && <span><b>{fmtNum(bestScore)}</b> top IB score</span>}
@@ -55,6 +57,13 @@ export default async function Tutors({ searchParams }: { searchParams: Search })
             <select id="td-subject" name="subject" defaultValue={subject}>
               <option value="">All subjects</option>
               {subjectNames.map((s) => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </label>
+          <label htmlFor="td-level">Level
+            <select id="td-level" name="level" defaultValue={level}>
+              <option value="">SL or HL</option>
+              <option value="SL">SL</option>
+              <option value="HL">HL</option>
             </select>
           </label>
           <label htmlFor="td-mode">Lessons
@@ -73,7 +82,8 @@ export default async function Tutors({ searchParams }: { searchParams: Search })
             <div className="td-active">
               <span className="muted">Filtering by</span>
               {subject && <Link className="td-tag" href={q({ mode })}>{subject} <i aria-label="Remove">×</i></Link>}
-              {mode && <Link className="td-tag" href={q({ subject })}>{mode === "online" ? "Online" : "In person"} <i aria-label="Remove">×</i></Link>}
+              {level && <Link className="td-tag" href={q({ subject, mode })}>{level} <i aria-label="Remove">×</i></Link>}
+              {mode && <Link className="td-tag" href={q({ subject, level })}>{mode === "online" ? "Online" : "In person"} <i aria-label="Remove">×</i></Link>}
             </div>
           )}
         </div>
@@ -112,7 +122,7 @@ export default async function Tutors({ searchParams }: { searchParams: Search })
                 </div>
                 {t.headline && <p className="td-line">{t.headline}</p>}
                 <dl className="td-facts">
-                  <div><dt>Subjects</dt><dd>{t.subjects.slice(0, 4).join(", ")}{t.subjects.length > 4 ? ` +${t.subjects.length - 4} more` : ""}</dd></div>
+                  <div><dt>Subjects</dt><dd>{condense(t.subjects).slice(0, 4).join(", ")}{condense(t.subjects).length > 4 ? ` +${condense(t.subjects).length - 4} more` : ""}</dd></div>
                   {t.school && <div><dt>School</dt><dd>{t.school}</dd></div>}
                   <div><dt>Lessons</dt><dd>{[t.offers_online ? "Online" : "", t.areas ? `In person: ${t.areas}` : ""].filter(Boolean).join(" · ") || "Online"}</dd></div>
                   <div><dt>From</dt><dd>{dollars(priceFor(t.rate_cents_per_hour, 30))} / 30 min</dd></div>

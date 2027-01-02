@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { dollars, priceFor } from "@/lib/format";
-import { Field, Tiles } from "@/components/FormKit";
+import { Chips, Field, Tiles } from "@/components/FormKit";
 
-export default function BookForm({ tutorId, rateCentsPerHour }: { tutorId: string; rateCentsPerHour: number }) {
+export default function BookForm({ tutorId, rateCentsPerHour, subjects = [] }: { tutorId: string; rateCentsPerHour: number; subjects?: string[] }) {
   const [minutes, setMinutes] = useState(0);
+  const [subject, setSubject] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
@@ -14,13 +15,14 @@ export default function BookForm({ tutorId, rateCentsPerHour }: { tutorId: strin
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (minutes === 0) { window.location.href = "/book/free"; return; }
+    if (subjects.length && !subject) { setError("Choose the subject and level for this lesson."); return; }
     setBusy(true);
     setError("");
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tutorId, minutes, name, email }),
+        body: JSON.stringify({ tutorId, minutes, name, email, subject }),
       });
       const body = await res.json();
       if (!res.ok || !body.url) throw new Error(body.error || "Could not start checkout");
@@ -41,6 +43,7 @@ export default function BookForm({ tutorId, rateCentsPerHour }: { tutorId: strin
       ]} />
       {minutes !== 0 && (
         <>
+          {subjects.length > 0 && <Chips legend="Subject and level" hint="Pick one. This tutor teaches these levels." values={subject ? [subject] : []} onToggle={(x) => setSubject(x === subject ? "" : x)} options={subjects} />}
           <Field id="name" label="Student name"><input id="name" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} /></Field>
           <Field id="email" label="Email" hint="Your receipt and booking details go here."><input id="email" type="email" required maxLength={200} value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         </>

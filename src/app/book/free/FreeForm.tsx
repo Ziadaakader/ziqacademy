@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Chips, Field, ParentIcon, Section, StudentIcon, Tiles } from "@/components/FormKit";
+import { Field, ParentIcon, Section, StudentIcon, Tiles } from "@/components/FormKit";
+import LevelRows, { type LevelValue } from "@/components/LevelRows";
+import { CURRICULUM, type Course } from "@/lib/levels";
 
 // Accepts "name/event" or a full cal.com link and returns the embed address, or "" when Cal.com is not set up.
 function calUrl(link: string, p: { name: string; email: string; notes: string }) {
@@ -12,14 +14,14 @@ function calUrl(link: string, p: { name: string; email: string; notes: string })
   return `https://cal.com/${l}?${q.toString()}`;
 }
 
-export default function FreeForm({ subjects, calLink = "" }: { subjects: string[]; calLink?: string }) {
+export default function FreeForm({ courses, calLink = "" }: { courses: Course[]; calLink?: string }) {
   const [noTime, setNoTime] = useState<"idle" | "sending" | "sent">("idle");
   const [picked, setPicked] = useState({ name: "", email: "", notes: "" });
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [error, setError] = useState("");
 
   // The form, one step at a time. What they type is kept on this device so a refresh does not lose it.
-  const EMPTY = { who: "", first: "", last: "", email: "", phone: "", student: "", year: "", subjects: [] as string[], message: "" };
+  const EMPTY = { who: "", first: "", last: "", email: "", phone: "", student: "", year: "", levels: {} as LevelValue, message: "" };
   const [v, setV] = useState(EMPTY);
   const [step, setStep] = useState(1);
   const [maxStep, setMaxStep] = useState(1);
@@ -42,7 +44,7 @@ export default function FreeForm({ subjects, calLink = "" }: { subjects: string[
     if (!ready || state === "done") return;
     try { localStorage.setItem(DRAFT, JSON.stringify({ v, step, maxStep })); } catch {}
   }, [v, step, maxStep, ready, state]);
-  const set = (k: keyof typeof EMPTY, val: string) => setV((o) => ({ ...o, [k]: val }));
+  const set = (k: Exclude<keyof typeof EMPTY, "levels">, val: string) => setV((o) => ({ ...o, [k]: val }));
   const clearDraft = () => { try { localStorage.removeItem(DRAFT); } catch {} setV(EMPTY); setStep(1); setMaxStep(1); setTried(false); setRestored(false); };
 
   const isParent = v.who === "Parent";
@@ -66,7 +68,8 @@ export default function FreeForm({ subjects, calLink = "" }: { subjects: string[
       (el?.querySelector("input:not([type=radio]):not([type=checkbox]), textarea") as HTMLElement | null)?.focus({ preventScroll: true });
     }, 60);
   };
-  const toggleSubject = (x: string) => setV((o) => ({ ...o, subjects: o.subjects.includes(x) ? o.subjects.filter((y) => y !== x) : [...o.subjects, x] }));
+  // "IB Mathematics AA HL, IB Chemistry SL": what the student picked, with the level on each one.
+  const picked_ = courses.filter((c) => v.levels[c.key]).map((c) => `${CURRICULUM} ${c.base} ${v.levels[c.key]}`);
   const sec = (n: number) => (step === n ? "open" : n <= maxStep ? "done" : "pending") as "open" | "done" | "pending";
 
   // If they leave after step 1 without picking a time, tell the site so you can email them a reminder.
@@ -88,7 +91,7 @@ export default function FreeForm({ subjects, calLink = "" }: { subjects: string[
     setError("");
     setState("sending");
     const name = `${v.first.trim()} ${v.last.trim()}`.trim();
-    const subject = (v.subjects.length ? v.subjects.join(", ") : "").slice(0, 120);
+    const subject = picked_.join(", ").slice(0, 300);
     const message = [isParent && v.student.trim() ? `Student: ${v.student.trim()}` : "", v.message.trim()].filter(Boolean).join("\n");
     const website = String(new FormData(e.currentTarget).get("website") ?? "");
     try {
@@ -195,12 +198,16 @@ export default function FreeForm({ subjects, calLink = "" }: { subjects: string[
         </div>
       </Section>
 
-      <Section id="fs3" n={3} title="Year and subject" state={sec(3)} summary={[v.year, v.subjects.join(", ")].filter(Boolean).join(" · ")} onEdit={() => goto(3)}>
+      <Section id="fs3" n={3} title="Year and subject" state={sec(3)} summary={[v.year, picked_.join(", ")].filter(Boolean).join(" · ")} onEdit={() => goto(3)}>
         <Tiles big name="year" legend="Which year level?" value={v.year} onChange={(x) => set("year", x)} options={[
           { value: "Year 11", label: "11", sub: "Year 11 IB" },
           { value: "Year 12", label: "12", sub: "Year 12 IB" },
         ]} />
-        <Chips legend="Which subjects?" hint="Tap as many as you like. Not sure yet? Skip this." values={v.subjects} onToggle={toggleSubject} options={subjects} />
+        <fieldset className="fk-tiles-wrap">
+          <legend>Which subjects, and at what level?</legend>
+          <p className="fk-hint">Choose SL or HL for each subject you want help with. Not sure yet? Skip this.</p>
+          <LevelRows mode="student" courses={courses} value={v.levels} onChange={(l) => setV((o) => ({ ...o, levels: l }))} />
+        </fieldset>
         <div className="fk-next">
           <button type="button" className="btn" onClick={() => { setTried(true); if (v.year) goto(4); }}>Continue</button>
           <button type="button" className="btn quiet" onClick={() => goto(2)}>Back</button>

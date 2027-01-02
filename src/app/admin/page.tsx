@@ -5,6 +5,8 @@ import { isAdmin } from "@/lib/admin";
 import { dollars } from "@/lib/format";
 import DeleteRequest from "./DeleteRequest";
 import DeleteBooking from "./DeleteBooking";
+import DeleteTutorButton from "./DeleteTutorButton";
+import { condense } from "@/lib/levels";
 import { stripeReceived, toCents } from "@/lib/earnings";
 import PaymentLinkTool from "./PaymentLinkTool";
 import ReportActions from "./ReportActions";
@@ -22,6 +24,7 @@ type TutorRow = {
   photo_url?: string | null;
   school: string | null;
   ib_score: number | null;
+  atar_equivalent?: number | null;
   subjects: string[];
   bio: string | null;
   rate_cents_per_hour: number;
@@ -39,7 +42,24 @@ type BookingRow = {
   tutors: { name: string } | null;
 };
 
-export default async function Admin({ searchParams }: { searchParams: { error?: string; mail?: string } }) {
+const FLASH: Record<string, { ok: boolean; text: string }> = {
+  verified: { ok: true, text: "Verified. The tutor is listed on the site and a welcome email was sent." },
+  "verified-nomail": { ok: true, text: "Verified and listed. No welcome email was sent because FROM_EMAIL is not set in Vercel yet." },
+  "verified-noaddress": { ok: true, text: "Verified and listed. There is no email address on this tutor, so no welcome email was sent. Add one below." },
+  mailfail: { ok: false, text: "Verified and listed, but the welcome email could not be sent. Check the Resend settings." },
+  deleted: { ok: true, text: "Tutor deleted." },
+  hasbookings: { ok: true, text: "This tutor has bookings, and those are payment records, so they were not deleted. They are hidden from the site instead." },
+  "scores-approved": { ok: true, text: "Scores approved. They now show on the tutor's profile." },
+  "scores-declined": { ok: true, text: "Score change declined. The profile keeps the old numbers." },
+  "scores-gone": { ok: false, text: "That request was already handled." },
+  "scores-error": { ok: false, text: "Could not update the profile. Try again." },
+  emailsaved: { ok: true, text: "Sign-in email saved." },
+  bademail: { ok: false, text: "Enter a valid email address." },
+  emailtaken: { ok: false, text: "Another tutor already uses that email." },
+  emailfail: { ok: false, text: "Could not save the email. Try again." },
+};
+
+export default async function Admin({ searchParams }: { searchParams: { error?: string; mail?: string; msg?: string } }) {
   if (!isAdmin()) {
     return (
       <div className="ui">
@@ -63,7 +83,7 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
   const [{ data: tutors, error: tutorsError }, { data: bookings, error: bookingsError }, { data: freeReqs }, { data: reportsData }, stripeTotal] = await Promise.all([
     db()
       .from("tutors")
-      .select("id, name, photo_url, wwcc_status, visible, school, ib_score, subjects, bio, rate_cents_per_hour, tutor_private(email, wwcc_number, wwcc_expiry)")
+      .select("id, name, photo_url, wwcc_status, visible, school, ib_score, atar_equivalent, subjects, bio, rate_cents_per_hour, tutor_private(email, wwcc_number, wwcc_expiry)")
       .order("created_at"),
     db()
       .from("bookings")
@@ -84,6 +104,13 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
   const unfinishedRows = allFree.filter((r) => !isDone(r));
   const unfinished = unfinishedRows.length;
 
+  // Score changes waiting for you. Needs supabase/tutor_scores.sql; without it this list is just empty.
+  let scoreReqs: { id: string; tutor_id: string; ib_score: number | null; atar: number | null; created_at: string }[] = [];
+  try {
+    const { data: rq } = await db().from("tutor_score_requests").select("id, tutor_id, ib_score, atar, created_at").eq("status", "pending").order("created_at");
+    scoreReqs = (rq ?? []) as typeof scoreReqs;
+  } catch {}
+
   const dbError = tutorsError?.message || bookingsError?.message || null;
   const tutorRows = (tutors ?? []) as unknown as TutorRow[];
   const bookingRows = (bookings ?? []) as unknown as BookingRow[];
@@ -97,6 +124,8 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
   const newReqs = freeRows.filter((r) => r.status === "new");
   const unpaid = reportRows.filter((r) => r.payment_link && !r.paid_at);
   const toVerify = tutorRows.filter((t) => t.wwcc_status === "pending");
+  const tutorTodo = toVerify.length + scoreReqs.length;
+  const flash = searchParams.msg ? FLASH[searchParams.msg] : undefined;
   const paidBookings = bookingRows.filter((b) => b.status === "paid");
   const paidTotal = paidBookings.reduce((s, b) => s + b.amount_cents, 0);
   // Money made: everything Stripe received (this already includes tutor-page bookings and payment links),
@@ -114,7 +143,7 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
       <div className="stats">
         <button type="button" data-go="free" className={"stat glass" + (newReqs.length ? " hot" : "")}><b>{newReqs.length}</b><span>New free session requests</span></button>
         <button type="button" data-go="reports" className={"stat glass" + (unpaid.length ? " hot" : "")}><b>{unpaid.length}</b><span>Reports waiting for payment</span></button>
-        <button type="button" data-go="tutors" className={"stat glass" + (toVerify.length ? " hot" : "")}><b>{toVerify.length}</b><span>Tutors waiting for a WWCC check</span></button>
+        <button type="button" data-go="tutors" className={"stat glass" + (tutorTodo ? " hot" : "")}><b>{tutorTodo}</b><span>Tutor things to review{scoreReqs.length ? ` (${toVerify.length} WWCC, ${scoreReqs.length} score change${scoreReqs.length === 1 ? "" : "s"})` : " (WWCC checks)"}</span></button>
         <button type="button" data-go="bookings" className="stat glass good"><b>{dollars(moneyTotal)}</b><span>Money made{stripeTotal.ok ? ` (Stripe ${dollars(stripeTotal.cents)}${byHand ? ` + by hand ${dollars(byHand)}` : ""})` : ` (site bookings${byHand ? " + by hand" : ""}). ${stripeTotal.reason}`}</span></button>
       </div>
       <div className="two">
@@ -278,27 +307,52 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
           first. Then set the hourly rate, enter the expiry date and verify. A tutor only appears on the public site once verified.
         </p>
       </div>
+      {flash && <div className={"pt-flash " + (flash.ok ? "ok" : "bad")} role="status">{flash.text}</div>}
+      {scoreReqs.length > 0 && (
+        <div className="glass" style={{ padding: 16, display: "grid", gap: 10 }}>
+          <h3 className="sect-title">Score changes to approve</h3>
+          <p className="muted" style={{ margin: 0, fontSize: 13 }}>Tutors asked to change these. Their public profile keeps the old numbers until you approve.</p>
+          {scoreReqs.map((r) => {
+            const t = tutorRows.find((x) => x.id === r.tutor_id);
+            const show = (n: number | null | undefined) => (n == null ? "not set" : fmtNum(n));
+            return (
+              <div key={r.id} style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", padding: "10px 0", borderTop: "1px solid var(--line)" }}>
+                <div style={{ flex: "1 1 220px", minWidth: 0 }}>
+                  <b>{t?.name ?? "A tutor"}</b>
+                  <div style={{ fontSize: 14 }}>IB {show(t?.ib_score)} → <b>{show(r.ib_score)}</b> · ATAR {show(t?.atar_equivalent)} → <b>{show(r.atar)}</b></div>
+                  <div className="muted" style={{ fontSize: 12 }}>Asked {when(r.created_at)}</div>
+                </div>
+                <form method="post" action="/api/admin/tutor-scores" style={{ display: "flex", gap: 8 }}>
+                  <input type="hidden" name="id" value={r.id} />
+                  <button className="btn small" name="action" value="approve" type="submit">Approve</button>
+                  <button className="btn small quiet" name="action" value="decline" type="submit">Decline</button>
+                </form>
+              </div>
+            );
+          })}
+        </div>
+      )}
       {dbError && <p className="error" role="alert">Database error: {dbError}</p>}
       {!dbError && tutorRows.length === 0 && (
         <p className="error" role="alert">The database returned no tutors. This usually means the Supabase key is wrong (it must be the secret key), SUPABASE_URL points at a different project, or seed.sql was not run.</p>
       )}
       <div className="list">
         {tutorRows.map((t) => (
-          <div key={t.id} className="rowcard glass">
+          <div key={t.id} className="rowcard tcard glass">
             <div className="who">
               <Avatar name={t.name} photo={t.photo_url} />
               <div>
                 <b style={{ fontSize: 17 }}>{t.name}</b>
                 <div className="muted" style={{ fontSize: 13, overflowWrap: "anywhere" }}>{t.tutor_private?.email}</div>
                 <div style={{ marginTop: 6, display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  {t.wwcc_status === "verified" ? <span className="badge ok">Verified</span> : t.wwcc_status === "rejected" ? <span className="badge bad">Rejected</span> : <span className="badge new">Waiting for check</span>}
+                  {t.wwcc_status === "verified" ? <span className="badge ok">Verified</span> : t.wwcc_status === "rejected" ? <span className="badge bad">Not verified</span> : <span className="badge new">Waiting for check</span>}
                   {t.visible && <span className="badge mute">Listed</span>}
                 </div>
               </div>
             </div>
             <div className="body">
-              <div>{[t.school, t.ib_score != null ? `IB score ${fmtNum(t.ib_score)}/45` : null].filter(Boolean).join(" · ")}</div>
-              <div className="chips">{t.subjects.map((s) => <span className="chip" key={s}>{s}</span>)}</div>
+              <div>{[t.school, t.ib_score != null ? `IB score ${fmtNum(t.ib_score)}/45` : null, t.atar_equivalent != null ? `Notional ATAR ${fmtNum(t.atar_equivalent)}` : null].filter(Boolean).join(" · ")}</div>
+              <div className="chips">{condense(t.subjects).map((s) => <span className="chip" key={s}>{s}</span>)}</div>
               {t.bio && <div className="muted">{t.bio}</div>}
               <form method="post" action="/api/admin/tutor-photo" encType="multipart/form-data" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
                 <input type="hidden" name="tutorId" value={t.id} />
@@ -307,9 +361,21 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
                 <button className="btn small" type="submit">{t.photo_url ? "Replace" : "Upload"}</button>
                 {t.photo_url && <button className="btn small quiet" type="submit" name="remove" value="1" formNoValidate>Remove</button>}
               </form>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                <form method="post" action="/api/admin/tutor-email" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", flex: "1 1 260px" }}>
+                  <input type="hidden" name="tutorId" value={t.id} />
+                  <label htmlFor={`em-${t.id}`} className="muted" style={{ fontSize: 13 }}>Sign-in email</label>
+                  <input id={`em-${t.id}`} type="email" name="email" required defaultValue={t.tutor_private?.email ?? ""} placeholder="name@example.com" style={{ flex: "1 1 180px", minWidth: 0 }} />
+                  <button className="btn small quiet" type="submit">Save</button>
+                </form>
+                <form method="post" action="/api/admin/tutor-portal" target="_blank">
+                  <input type="hidden" name="tutorId" value={t.id} />
+                  <button className="btn small ghost" type="submit">Open their portal</button>
+                </form>
+              </div>
               <div className="muted" style={{ fontSize: 13 }}>WWCC {t.tutor_private?.wwcc_number ?? "none"}{t.tutor_private?.wwcc_expiry ? ` · expires ${t.tutor_private.wwcc_expiry}` : ""}</div>
             </div>
-            <form method="post" action="/api/admin/wwcc" className="acts" style={{ minWidth: 220 }}>
+            <form method="post" action="/api/admin/wwcc" className="acts tacts">
               <input type="hidden" name="tutorId" value={t.id} />
               <label htmlFor={`rate-${t.id}`}>Hourly rate ($)
                 <input id={`rate-${t.id}`} type="number" name="rate" min={10} max={500} step="0.5" defaultValue={t.rate_cents_per_hour / 100} />
@@ -319,7 +385,7 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
               </label>
               <div style={{ display: "flex", gap: 8 }}>
                 <button className="btn small" name="action" value="verify" type="submit" style={{ flex: 1 }}>Verify</button>
-                <button className="btn small danger" name="action" value="reject" type="submit" formNoValidate>Reject</button>
+                <DeleteTutorButton name={t.name} />
               </div>
             </form>
           </div>
@@ -360,7 +426,7 @@ export default async function Admin({ searchParams }: { searchParams: { error?: 
     { id: "overview", label: "Overview", icon: "home", node: overview },
     { id: "free", label: "Free requests", icon: "inbox", count: newReqs.length, sub: unfinished > 0 ? `${unfinished} left after step 1` : undefined, node: free },
     { id: "reports", label: "Lesson reports", icon: "doc", count: unpaid.length, node: reports },
-    { id: "tutors", label: "Tutors", icon: "people", count: toVerify.length, node: tutorsTab },
+    { id: "tutors", label: "Tutors", icon: "people", count: tutorTodo, node: tutorsTab },
     { id: "bookings", label: "Bookings", icon: "card", node: bookingsTab },
   ];
 

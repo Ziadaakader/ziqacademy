@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/supabase";
-import { sendEmail } from "@/lib/notify";
-import { alertEmail, confirmationEmail } from "@/lib/emailTemplates";
+import { esc, sendEmail } from "@/lib/notify";
+import { alertEmail, confirmationEmail, formAlertEmail } from "@/lib/emailTemplates";
 import { getContent } from "@/lib/content";
 
 export const runtime = "nodejs";
@@ -19,7 +19,7 @@ export async function POST(req: Request) {
   const name = s(b.name, 100);
   const email = s(b.email, 200).toLowerCase();
   const phone = s(b.phone, 30);
-  const subject = s(b.subject, 120);
+  const subject = s(b.subject, 300);
   const year = s(b.year, 20);
   const who = s(b.who, 20);
   const message = s(b.message, 1000);
@@ -51,7 +51,28 @@ export async function POST(req: Request) {
   const info = { name, email, phone, subject, year, who, message };
   const owner = process.env.NOTIFY_EMAIL || process.env.NEXT_PUBLIC_CONTACT_EMAIL;
   // With Cal.com switched on, the emails go out when they actually book a time (see api/calcom/webhook).
-  if (process.env.NEXT_PUBLIC_CALCOM_LINK) return NextResponse.json({ ok: true });
+  if (process.env.NEXT_PUBLIC_CALCOM_LINK) {
+    // You still hear about every form the moment it is sent. This one says they have not picked a time yet.
+    if (owner) {
+      const tel = phone.replace(/[^\d+]/g, "");
+      const err = await sendEmail({
+        to: owner,
+        replyTo: email,
+        subject: `Free session form sent: ${name} (no time picked yet)`,
+        html: formAlertEmail({
+          title: "Free session form received",
+          intro: `<b>${esc(name)}</b> (${esc(who || "student")}) filled in the free session form and is now on the calendar step. You will get another email if they book a time. If they leave without one, you are told that as well.`,
+          panel: "Their details",
+          rows: [["Name", esc(name)], ["Phone", `<a href="tel:${esc(tel)}" style="color:#4a66ff;text-decoration:none;">${esc(phone)}</a>`], ["Email", esc(email)], ["Who", esc(who)], ["Subject", esc(subject)], ["Year level", esc(year)]],
+          message,
+          replyTo: email,
+          preheader: `${name} sent the free session form and is picking a time.`,
+        }),
+      });
+      if (err) console.error("Step 1 alert not sent:", err);
+    }
+    return NextResponse.json({ ok: true });
+  }
   if (owner) {
     const err = await sendEmail({
       to: owner,
